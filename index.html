@@ -15,6 +15,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #wrap{position:relative}
+#sndb{position:absolute;right:12px;top:10px;z-index:30;width:46px;height:46px;border-radius:12px;border:2px solid #1b1a12;background:rgba(29,36,20,.85);display:grid;place-items:center;padding:0;cursor:pointer}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 iframe.sub{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#12170c}
 iframe.sub.on{display:block}
@@ -59,6 +60,7 @@ iframe#fa{position:fixed;inset:auto;left:50%;top:50%;z-index:20}
 <body>
 <div id="wrap">
   <canvas id="c" aria-label="Tablero de campaña"></canvas>
+  <button id="sndb" aria-label="Sonido" title="Sonido"></button>
   <iframe class="sub" id="fg" title="Garra" src="garra/index.html?embed=1"></iframe>
   <iframe class="sub" id="fa" title="Asalto" src="asalto/index.html?embed=1"></iframe>
   <div id="ov" role="dialog" aria-live="polite"></div>
@@ -137,17 +139,56 @@ function pc(c){const u=unlocked();for(const k of c==='dorada'?['dorada','azul','
 function capsule(){const r=Math.random(),c=r<.65?'verde':r<.9?'azul':'dorada';const ty=pc(c);return{c:CAPS.dorada.includes(ty)?'dorada':CAPS.azul.includes(ty)?'azul':'verde',ty}}
 
 // ---------- Texto flotante ----------
-let toasts=[];function toast(s,c='#fff',x=W/2,y=318){const same=toasts.filter(o=>o.x===x&&Math.abs(o.y0-y)<1&&o.t<LIFE*.8).length;toasts.push({s,c,x,y:y+same*42,y0:y,t:0})}
+
+// ---------- Sonido y efectos (síntesis en vivo, sin archivos) ----------
+const SND={ac:null,on:store.get('snd',true),mus:null,mT:0,step:0,duck:false,
+ init(){if(!this.ac){try{this.ac=new(window.AudioContext||window.webkitAudioContext)();this.master=this.ac.createGain();this.master.gain.value=.9;this.master.connect(this.ac.destination)}catch(e){}}if(this.ac&&this.ac.state==='suspended')this.ac.resume().catch(()=>{});return this.ac},
+ tone(f,d=.12,type='square',v=.05,slide=0,delay=0){if(!this.on||!this.ac)return;try{const a=this.ac,t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.02)}catch(e){}},
+ noise(d=.15,v=.06,hp=800,delay=0){if(!this.on||!this.ac)return;try{const a=this.ac,t=a.currentTime+delay,n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='highpass';f.frequency.value=hp;g.gain.value=v;s.connect(f);f.connect(g);g.connect(this.master);s.start(t)}catch(e){}},
+ arp(notes,step=.08,type='square',v=.05,d=.16){notes.forEach((n,i)=>this.tone(440*Math.pow(2,(n-9)/12),d,type,v,0,i*step))},
+ // efectos
+ click(){this.tone(620,.05,'square',.035,.8)},
+ pop(){this.tone(330,.09,'triangle',.05,1.6)},
+ dice(){for(let i=0;i<7;i++)this.noise(.05,.05,1200+i*150,i*.07);this.tone(180,.12,'triangle',.06,.6,.5)},
+ pick(){this.tone(740,.06,'square',.04);this.tone(990,.08,'square',.04,0,.05)},
+ stepSnd(){this.tone(260+Math.random()*40,.05,'triangle',.05,.7)},
+ coin(){this.tone(988,.07,'square',.045);this.tone(1319,.16,'square',.045,0,.07)},
+ good(){this.arp([0,4,7],.07,'triangle',.06,.14)},
+ bad(){this.tone(220,.28,'sawtooth',.05,.5);this.tone(165,.3,'sawtooth',.05,.5,.12)},
+ boom(){this.noise(.4,.1,120);this.tone(90,.3,'sine',.12,.4)},
+ rival(){this.tone(120,.18,'square',.05,.6);this.tone(90,.22,'square',.05,.6,.14)},
+ win(){this.arp([0,4,7,12,16,19,24],.1,'square',.055,.28)},
+ lose(){this.arp([7,5,3,0],.2,'triangle',.07,.3)},
+ horn(){this.tone(392,.25,'sawtooth',.05);this.tone(523,.35,'sawtooth',.05,0,.2)},
+ tile(t){({cuartel:()=>this.horn(),minas:()=>{this.boom()},emboscada:()=>{this.tone(150,.3,'sawtooth',.06,.5);this.noise(.2,.06,600)},arsenal:()=>this.arp([0,7,12],.06,'square',.05,.12),taller:()=>{this.tone(300,.05,'square',.05);this.tone(300,.05,'square',.05,0,.12);this.tone(420,.1,'square',.05,0,.24)},suministros:()=>this.coin(),evento:()=>this.arp([4,7,4],.09,'triangle',.06,.14),mando:()=>this.arp([0,5,9],.07,'square',.05,.14),paracaidistas:()=>this.tone(500,.4,'sine',.06,.4),salida:()=>this.good()}[t]||(()=>this.pop()))()},
+ // música: marcha procedural muy baja, pausada mientras la garra o el asalto están abiertos
+ music(){if(!this.on||!this.ac||this.duck||this.mus)return;const a=this.ac;this.mT=a.currentTime+.1;this.step=0;
+  const BASS=[0,0,7,7,5,5,7,7],MEL=[12,null,16,null,19,null,16,null,14,null,17,null,21,null,17,null];
+  this.mus=setInterval(()=>{if(!this.on||this.duck){return}while(this.mT<a.currentTime+.4){const t=this.mT-a.currentTime,i=this.step%16;
+    if(i%4===0)this.tone(70,.14,'sine',.07,.5,t);if(i%4===2)this.noise(.06,.02,3000,t);
+    if(i%2===0)this.tone(55*Math.pow(2,BASS[(i>>1)%8]/12)*2,.18,'triangle',.05,0,t);
+    const m=MEL[i];if(m!=null&&this.step%32<16)this.tone(220*Math.pow(2,m/12),.2,'square',.018,0,t);
+    this.mT+=.15;this.step++}},120)},
+ stopMusic(){if(this.mus){clearInterval(this.mus);this.mus=null}},
+ setOn(v){this.on=v;store.set('snd',v);if(v){this.init();this.music()}else this.stopMusic();const b=document.getElementById('sndb');if(b)b.innerHTML=SNDICON(v)},
+ setDuck(d){this.duck=d;if(d)this.stopMusic();else this.music()}};
+const SNDICON=v=>v?'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 9v6h4l5 4V5L7 9z" fill="#ffc531"/><path d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" stroke="#ffc531" stroke-width="2" fill="none" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 9v6h4l5 4V5L7 9z" fill="#8a8a7a"/><path d="M16 9l6 6M22 9l-6 6" stroke="#e5484d" stroke-width="2.2" stroke-linecap="round"/></svg>';
+// partículas (monedas, confeti)
+let parts=[];function burst(x,y,cols,n=18,spd=260,up=120){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.3+Math.random()*.7);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up,t:0,L:.7+Math.random()*.5,c:cols[i%cols.length],r:3+Math.random()*4})}}
+const confetti=()=>{for(let k=0;k<4;k++)burst(120+k*160,200,['#ffc531','#e5484d','#5ee07a','#9fd8ff','#fff'],16,340,260)};
+function toastSnd(s,c){if(/moneda/.test(s)&&/^\+/.test(s)){SND.coin();burst(160,46,['#ffc531','#fff2a0'],10,200,80)}else if(c==='#ff8a7a')SND.rival();else if(/pierd|muer|deserc|tormenta|bombard|robo|rob[óo]|saque|−|^-/i.test(s))SND.bad();else if(/mejora|\+\d|¡Vuelta|despejad|ganás|ganas/i.test(s))SND.good();else SND.pop()}
+let toasts=[];function toast(s,c='#fff',x=W/2,y=318){toastSnd(s,c);const same=toasts.filter(o=>o.x===x&&Math.abs(o.y0-y)<1&&o.t<LIFE*.8).length;toasts.push({s,c,x,y:y+same*42,y0:y,t:0})}
 
 // ---------- Interfaz (tarjetas) ----------
-function card(html,acts){ov.innerHTML=`<div class="card">${html}</div>`;ov.classList.add('on');
+function card(html,acts){SND.pop();ov.innerHTML=`<div class="card">${html}</div>`;ov.classList.add('on');
  ov.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const f=acts[+b.dataset.i];if(f)f()});
  const m=ov.querySelector('button.main,button.ok');if(m)setTimeout(()=>m.focus(),30)}
+document.addEventListener('pointerdown',e=>{SND.init();SND.music();if(e.target.closest&&e.target.closest('#ov button'))SND.click()},true);
 function hide(){ov.classList.remove('on');ov.innerHTML=''}
 const btn=(i,label,cls='',sub='',dis=false)=>`<button data-i="${i}" class="${cls}"${dis?' disabled':''}>${label}${sub?`<small>${sub}</small>`:''}</button>`;
 const tileImg=t=>`<img class="tile" src="assets/t_${t}.png" alt="">`;
 const bustSpan=(ty,c)=>`<span class="${c||''}"><img src="assets/${TY[ty].b}_bust.png" alt="">${TY[ty].n}</span>`;
-function fakeAd(cb){let n=3;card(`<h1>Anuncio</h1><div class="adbox">Espacio de anuncio con recompensa<b id="adn">3</b></div><p class="note">Simulado: en el juego real acá va el anuncio.</p>`,[]);
+function fakeAd(cb){SND.arp([0,4,7],.1,'triangle',.04,.12);let n=3;card(`<h1>Anuncio</h1><div class="adbox">Espacio de anuncio con recompensa<b id="adn">3</b></div><p class="note">Simulado: en el juego real acá va el anuncio.</p>`,[]);
  const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);hide();cb()}},window.__fast?10:1000)}
 
 // ---------- Cuartel general: mejoras permanentes con medallas + anuncios simulados ----------
@@ -197,17 +238,17 @@ function begin(g){newGame(g);hide();toast('¡Vuelta 1! · '+ZNAME[S.zone],'#ffc5
 // ---------- Dados ----------
 function nDice(){return 2}
 const freeRe=()=>S.gen==='suerte'&&S.luckRe;
-function roll(){if(S.st!=='roll')return;S.dice=[];for(let i=0;i<nDice();i++)S.dice.push(ri(1,6));S.rollT=0;S.st='pick';S.stats.turns++;S.sumUsed=false;S.extra=false}
+function roll(){if(S.st!=='roll')return;SND.dice();S.dice=[];for(let i=0;i<nDice();i++)S.dice.push(ri(1,6));S.rollT=0;S.st='pick';S.stats.turns++;S.sumUsed=false;S.extra=false}
 function reroll(paid){if(S.st!=='pick')return;if(paid){if(freeRe())S.luckRe=false;else{if(S.coins<15)return;S.coins-=15}}else S.adReroll=false;S.st='roll';S.stats.turns--;roll()}
 function pass(from,steps){const out=[];for(let s=1;s<=steps;s++)out.push((from+s)%16);return out}
 function destInfo(v){const route=pass(S.pos,v),dest=route[route.length-1],t=S.tiles[dest].t;
  const via=[];for(const p of route.slice(0,-1)){const tt=S.tiles[p].t;if(tt==='cuartel'&&!via.includes('Cuartel'))via.push('Cuartel');if(tt==='salida')via.push('Salida')}
  return{dest,t,via}}
-function choose(i){if(S.st!=='pick'||S.rollT<1)return;const v=i==='sum'?S.dice[0]+S.dice[1]:S.dice[i];if(i==='sum'){S.mandoDice--;S.sumUsed=true}else S.extra=S.dice.filter(d=>d===S.dice[i]).length>=2;
+function choose(i){if(S.st!=='pick'||S.rollT<1)return;SND.pick();const v=i==='sum'?S.dice[0]+S.dice[1]:S.dice[i];if(i==='sum'){S.mandoDice--;S.sumUsed=true}else S.extra=S.dice.filter(d=>d===S.dice[i]).length>=2;
  S.st='move';S.hop={route:pass(S.pos,v),i:0,t:0}}
 
 // ---------- Movimiento ----------
-function stepDone(p){S.pos=p;const t=S.tiles[p].t;
+function stepDone(p){SND.stepSnd();S.pos=p;const t=S.tiles[p].t;
  const last=S.hop.i===S.hop.route.length-1;
  if(t==='salida'){S.coins+=20;toast('+20 monedas','#ffc531');S.hop.pause=true;later(700,()=>assault(()=>{S.hop.pause=false;advance()}));return}
  if(t==='cuartel'&&!last){S.hop.pause=true;later(500,()=>claw(S.tiles[p].lv,()=>{S.hop.pause=false;advance()}));return}
@@ -216,7 +257,7 @@ function advance(){S.hop.i++;S.hop.t=0;if(S.hop.i>=S.hop.route.length){S.hop=nul
 function endTurn(){if(S.st==='over')return;patrolMove(()=>{if(S.st==='over')return;if(S.skip>0){S.skip--;S.extra=false;toast('Turno perdido','#ff8a7a');return endTurn()}if(S.extra){S.extra=false;toast('¡Turno extra!','#9fd8ff');S.st='roll'}else S.st='roll'})}
 
 // ---------- Casillas ----------
-function resolve(p){S.st='tile';const T=S.tiles[p],t=T.t,lv=T.lv,done=()=>{hide();endTurn()};
+function resolve(p){S.st='tile';SND.tile(S.tiles[p].t);const T=S.tiles[p],t=T.t,lv=T.lv,done=()=>{hide();endTurn()};
  if(S.mines&&S.mines.includes(p)&&t!=='minas'){S.mines=S.mines.filter(x=>x!==p);return mineHit('Mina enemiga',done)}
  if(S.patrol.pos===p&&t!=='salida'){const n=rivDown(1);S.coins+=20;S.patrol.flash=1;toast(n?'¡Golpeaste al rival! Pierde una mejora · +20 monedas':'¡Sorprendiste al rival! +20 monedas','#9fd8ff')}
  switch(t){
@@ -325,7 +366,7 @@ addEventListener('message',e=>{const m=e.data;if(!m||!m.type)return;
 function subSend(id,msg){$('#'+id).contentWindow.postMessage(msg,'*')}
 function placeFa(){const f=$('#fa'),vw=innerWidth,vh=innerHeight;if(vh>vw){f.style.width=vh+'px';f.style.height=vw+'px';f.style.transform='translate(-50%,-50%) rotate(90deg)'}else{f.style.width=vw+'px';f.style.height=vh+'px';f.style.transform='translate(-50%,-50%)'}}
 addEventListener('resize',placeFa);
-function subOpen(id,msg,cb){SUB[id].cb=cb;hide();if(id==='fa')placeFa();$('#'+id).classList.add('on');if(SUB[id].ready)subSend(id,msg);else SUB[id].q=msg}
+function subOpen(id,msg,cb){SND.setDuck(true);msg=Object.assign({snd:SND.on},msg);const cb0=cb;cb=(...a)=>{SND.setDuck(false);return cb0&&cb0(...a)};SUB[id].cb=cb;hide();if(id==='fa')placeFa();$('#'+id).classList.add('on');if(SUB[id].ready)subSend(id,msg);else SUB[id].q=msg}
 // ---------- Garra ----------
 function claw(lv,done,exact){const tries=(lv>=2?2:1)+(has('garra')?1:0)+(exact?1:0);S.stats.claw++;
  card(`${tileImg('cuartel')}<h1>Cuartel</h1><p>Garra de reclutamiento · <b>${tries}</b> intentos${exact?' <b style="color:#3f5220">(¡caíste justo: +1!)</b>':''}</p><p class="note">Arrastrá el dedo en la franja de abajo para mover la garra y soltá para que baje.</p><div class="row">${btn(0,'¡A la garra!','main')}</div>`,
@@ -345,11 +386,11 @@ function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=
    const coins=20+lap*15+m.stars*5;S.coins+=coins;const rd=rivDown(2);
    const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
    if(lap===3){S.st='over';return finish(true)}
-   card(`<h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
+   SND.win();confetti();card(`<h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
     [()=>{const t=pc('dorada');addSoldier(t);next()},()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.2;toast(`${TAGN[g]} +20 %`,'#ffc531');next()},()=>{S.freeFort=true;next()}]);
    const next=()=>{hide();S.lap++;S.adReroll=true;S.luckRe=true;escalate();toast(`¡Vuelta ${S.lap}!`,'#ffc531');cont()}})};
  card(`<h1>${FORTN[lap]}</h1><p>Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.</p>${bars(P,F)}${rivNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
-function finish(win){const medals=(win?3:S.lap-1)*10+S.squad.length+Math.floor(S.coins/10);S.medals=medals;
+function finish(win){if(win){SND.win();confetti()}else SND.lose();const medals=(win?3:S.lap-1)*10+S.squad.length+Math.floor(S.coins/10);S.medals=medals;
  const before=unlocked();OPS++;store.set('ops',OPS);const nuevos=unlocked().filter(t=>!before.includes(t));addMed(medals);
  const show=doubled=>card(`<h1>${win?'¡Operación cumplida!':'Operación terminada'}</h1><p>${win?'Conquistaste los tres fuertes.':`Llegaste a la vuelta ${S.lap}.`}</p><p>Medallas ganadas: <b>${medals*(doubled?2:1)}</b>${doubled?' (duplicadas)':''} · Total: <b>${MED}</b></p><p class="note">Soldados: ${S.squad.length} · Turnos: ${S.stats.turns}</p>${nuevos.length?`<h2>¡Soldado nuevo desbloqueado!</h2><div class="got">${nuevos.map(t=>bustSpan(t,CAPS.dorada.includes(t)?'dorada':CAPS.azul.includes(t)?'azul':'verde')).join('')}</div><p class="note">Ya puede aparecer en la garra y en el tablero.</p>`:''}<div class="row">${doubled?'':btn(0,'Duplicar medallas','','viendo un anuncio (simulado)')}${btn(1,'Cuartel general','','Gastá tus medallas')}${btn(2,'Nueva operación','main')}</div>`,
   [()=>fakeAd(()=>{addMed(medals);show(true)}),()=>showHQ(()=>show(doubled)),showIntro]);
@@ -422,7 +463,7 @@ function draw(now){
  drawHUD(t);
  // panel inferior
  drawPanel(t);
- for(const o of toasts){const f=o.t/LIFE;ctx.globalAlpha=f<.06?f/.06:f>.8?(1-f)*5:1;txt(o.s,o.x,o.y-f*22,30,o.c,'center',FONT,800,'#1b1a12')}ctx.globalAlpha=1;
+ for(const q of parts){ctx.globalAlpha=Math.max(0,1-q.t/q.L);ctx.fillStyle=q.c;ctx.fillRect(q.x,q.y,q.r,q.r*1.4)}ctx.globalAlpha=1;for(const o of toasts){const f=o.t/LIFE;ctx.globalAlpha=f<.06?f/.06:f>.8?(1-f)*5:1;txt(o.s,o.x,o.y-f*22,30,o.c,'center',FONT,800,'#1b1a12')}ctx.globalAlpha=1;
 }
 function drawTile(idx,dv,t){const [i,j]=PATH[idx],p=iso(i,j),T=S.tiles[idx],n='t_'+T.t,dw=TW+2,dh=dw/asp(n);
  const lift=dv?-6-Math.sin(t*6)*3:0;
@@ -469,7 +510,7 @@ function drawPanel(t){rr(10,860,W-20,410,24);ctx.fillStyle='rgba(27,26,18,.9)';c
 // ---------- Bucle ----------
 let last=performance.now();
 function update(dt){
- for(const o of toasts)o.t+=dt;if(S&&S.st==='pick')S.rollT=(S.rollT||0)+dt*(window.__fast?20:1);toasts=toasts.filter(o=>o.t<LIFE);
+ for(const o of toasts)o.t+=dt;for(const q of parts){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=620*dt}parts=parts.filter(q=>q.t<q.L);if(S&&S.st==='pick')S.rollT=(S.rollT||0)+dt*(window.__fast?20:1);toasts=toasts.filter(o=>o.t<LIFE);
  const sp=window.__fast?8:1;
  if(S&&S.hop&&!S.hop.pause&&!ov.classList.contains('on')){S.hop.t+=dt*2.6*sp;if(S.hop.t>=1){S.hop.t=1;const p=S.hop.route[S.hop.i];S.hop.pause=true;S.hop.pause=false;stepDone(p)}}
  if(S&&S.patrol.hop){const h=S.patrol.hop;h.t+=dt*2.1*sp;if(h.t>=1){const p=h.route[h.i];patrolStep(p,h.i===h.route.length-1);h.i++;h.t=0;if(h.i>=h.route.length){S.patrol.hop=null;later(S.patrol.flash?1400:400,h.cb)}}}
@@ -479,6 +520,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);d
 function start(){showIntro()}
 requestAnimationFrame(frame);
 window.__t={finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
+{const b=document.getElementById('sndb');b.innerHTML=SNDICON(SND.on);b.onclick=e=>{e.stopPropagation();SND.setOn(!SND.on);if(SND.on)SND.click()}}
 </script>
 </body>
 </html>

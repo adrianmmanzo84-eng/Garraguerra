@@ -431,12 +431,12 @@ function results(win){
  const alive=B.u.filter(u=>!u.down).length,coins=win?Math.round(40+alive*6+Math.max(0,60-B.t)):Math.round(10+B.waves*2),stars=win?1+(alive>=B.u.length*.6?1:0)+(B.t<45?1:0):0;
  return{alive,coins,stars};
 }
-function showWin(){const r=results(true);
+function showWin(){[0,4,7,12,16].forEach((n,i)=>tone(523*Math.pow(2,n/12),.22,'square',.06,0,i*.1));const r=results(true);
  if(EMB){return card(`<h1>${B.F.amb?'¡Emboscada rechazada!':'¡Fuerte tomado!'}</h1><div class="stars">${Array.from({length:3},(_,i)=>`<img src="assets/ui_star${i<r.stars?'':'_off'}.png" alt="" style="height:1.4em;vertical-align:middle">`).join('')}</div><p>Tiempo: <b>${Math.round(B.t)} s</b> · Soldados en pie: <b>${r.alive} de ${B.u.length}</b></p><button class="big" data-act="embwin">Continuar</button>`,true)}
  card(`<h1>¡Fuerte tomado!</h1><div class="stars">${Array.from({length:3},(_,i)=>`<img src="assets/ui_star${i<r.stars?'':'_off'}.png" alt="" style="height:1.4em;vertical-align:middle">`).join('')}</div><p>Tiempo: <b>${Math.round(B.t)} s</b> · Soldados en pie: <b>${r.alive} de ${B.u.length}</b></p><p>Botín: <b>+${r.coins} monedas</b></p>
  <h2>Elegí una recompensa (en el juego completo)</h2><div class="row"><button>Cápsula dorada<small>asegurada en la garra</small></button><button>Mejora de tropa<small>+20 % de daño</small></button><button>Fortificación<small>gratis en el tablero</small></button></div>
  <div class="row" style="margin-top:.5em">${fortIdx<2?'<button class="big" data-act="nextfort">Siguiente fuerte</button>':''}<button data-act="again">Repetir</button><button data-act="prep">Cambiar formación</button></div>`,true)}
-function showLose(){const r=results(false);
+function showLose(){[7,5,3,0].forEach((n,i)=>tone(392*Math.pow(2,(n-7)/12),.3,'triangle',.07,0,i*.2));const r=results(false);
  if(EMB){return card(`<h1>${B.F.amb?'Emboscada':B.timeout?'Se acabó el tiempo':'Pelotón mareado'}</h1><p>${B.F.amb?'Los robots lograron huir.':'El fuerte resistió.'}</p><p class="note">Pista: ${hint()}</p>${revived?'':'<button class="big" data-act="revive">Revivir con media vida<small>mirando un anuncio (simulado)</small></button>'}<div class="row" style="margin-top:.5em"><button data-act="emblose">${B.F.amb?'Seguir':'Terminar la operación'}</button></div>`,true)}
  card(`<h1>${B.timeout?'Se acabó el tiempo':'Pelotón mareado'}</h1><p>El fuerte resistió. Botín de consuelo: <b>+${r.coins} monedas</b>.</p><p class="note">Pista: ${hint()}</p>
  ${revived?'':'<button class="big" data-act="revive">Revivir con media vida<small>mirando un anuncio (simulado)</small></button>'}
@@ -475,7 +475,7 @@ if(!units().length)preset('eq');
 const EMB=new URLSearchParams(location.search).has('embed');
 const MAPT={};
 let zone='desert',veh=null,hpm=1,buff=1,emul=1,embSquad=[],wmul=1,imul=1,garr=0,ambLap=0;
-if(EMB)addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='asalto')return;au();
+if(EMB)addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='asalto')return;if(m.snd!==undefined)snd=!!m.snd;au();
  grid=[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]];
  const list=m.squad.map((q,i)=>({ty:TY[q.ty]?q.ty:'recluta',rank:q.r,src:i})).sort((a,b)=>b.rank-a.rank).slice(0,10).sort((a,b)=>TY[b.ty].role-TY[a.ty].role||b.rank-a.rank);
  for(const u of list){const f=freeCell(TY[u.ty].role);if(f)grid[f[0]][f[1]]=u}

@@ -406,7 +406,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 game.v=newVisitStats();makeClaw();resetPile();
 const EMB=new URLSearchParams(location.search).has('embed');
 if(EMB){document.getElementById('gear').style.display='none';
- addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='garra')return;au();
+ addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='garra')return;if(m.snd!==undefined)cfg.snd=!!m.snd;au();
   UNL=m.unl||null;game.visit=m.visit||1;game.att=m.tries||3;game.v=newVisitStats();game.coins=0;game.squad={};hideOv();resetPile();beginAttempt()});
  parent.postMessage({type:'garraReady'},'*')}else showIntro();
 requestAnimationFrame(frame);
