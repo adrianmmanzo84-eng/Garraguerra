@@ -207,7 +207,7 @@ function update(dt){
  B.t+=dt;B.cd=Math.max(0,B.cd-dt);B.charge=Math.max(0,B.charge-dt);
  const cm=B.charge>0?1.3:1,w=liveWall();
  // Oleadas de robots
- B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.cam+VW+50;const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=1&&(ambLap>=3?i%2===1:ambLap>=2?i%4===3:i%6===5)?'heavy':'robot'):'robot';B.e.push(mkEnemy(k,sx+i*26,LANE0+Math.floor(rnd(0,5))*LANEH))}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0)B.e.push(mkEnemy('heavy',sx+30,LANE0+2*LANEH))}
+ B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.cam+VW+50;const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=2&&(ambLap>=3?i%2===1:i%4===3)?'heavy':'robot'):'robot';B.e.push(mkEnemy(k,sx+i*26,LANE0+Math.floor(rnd(0,5))*LANEH))}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0)B.e.push(mkEnemy('heavy',sx+30,LANE0+2*LANEH))}
  // Unidades
  const front=aliveU().reduce((m,u)=>Math.max(m,u.x),0);
  for(const u of B.u){

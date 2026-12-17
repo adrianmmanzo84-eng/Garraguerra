@@ -312,7 +312,7 @@ function miniMines(done){
 function ambush(done){const lap=S.lap,P=power();
  card(`${tileImg('emboscada')}<h1>¡Emboscada!</h1><p>Robots salen de las dunas: <b>pelea corta</b>. Podés usar ataque aéreo y la carga.</p>${rivNote(1)}<p class="note">Si ganás: +30 monedas, un prisionero se une y el rival pierde una mejora. Si perdés: algunos caídos.</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{
   const buff=clamp(power(0,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',zone:S.zone,amb:lap,veh:S.veh,hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,2,3.5,5][lap]*rivMods(1).e,wmul:[0,4.5,6,9][lap]*rivMods(1).w,imul:[0,.5,.4,.3][lap],canRevive:false},m=>{
+  subOpen('fa',{type:'asalto',zone:S.zone,amb:lap,veh:S.veh,hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w,imul:[0,.8,.45,.28][lap],canRevive:false},m=>{
    S.hpm=1;const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.4).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
    if(m.win){S.coins+=30;rivDown(1);const c=capsule();addSoldier(c.ty);card(`${tileImg('emboscada')}<h1>¡Emboscada rechazada!</h1><p>+30 monedas y un prisionero se une:</p><div class="got">${bustSpan(c.ty,c.c)}</div>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])}
@@ -379,7 +379,7 @@ const RAWP=()=>S.squad.reduce((a,s)=>a+TY[s.ty].p*RANKM[s.r],0)||1;
 function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=S.stats.ap||[]).push(P);
  if(has('recluta')){const c=capsule();addSoldier(c.ty);toast(`Reclutamiento: +1 ${TY[c.ty].n}`,'#9fd8ff')}
  const fight=()=>{const P2=power(lap===3),buff=clamp(power(lap===3,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',zone:S.zone,fort:lap-1,veh:S.veh,squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.4,1.15,1.22][lap]*rivMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.2,1.1,1.15][lap]*rivMods().w,imul:[0,.85,.95,.9][lap],garr:[0,3,2,2][lap]+rivMods().g,canRevive:S.adRevive},m=>{
+  subOpen('fa',{type:'asalto',zone:S.zone,fort:lap-1,veh:S.veh,squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.15,1.15,1.28][lap]*rivMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1,1.1,1.25][lap]*rivMods().w,imul:[0,1,.95,.88][lap],garr:[0,2,3,3][lap]+rivMods().g,canRevive:S.adRevive},m=>{
    S.hpm=1;if(m.revived&&S.adRevive)S.adRevive=false;
    const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.5).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    if(!m.win){S.st='over';return finish(false)}
