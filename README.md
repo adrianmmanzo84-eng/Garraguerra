@@ -2,6 +2,9 @@
 
 Juego casual móvil con anuncios: tablero con dados + máquina de garra para reclutar soldados + asalto automático a fuertes robot. Proyecto independiente (no comparte nada con otros juegos).
 
+## Jugar online
+https://adrianmmanzo84-eng.github.io/Garraguerra/ (GitHub Pages, rama `main`; se actualiza solo con cada push).
+
 ## Cómo correrlo
 Es HTML/JS sin compilar. Desde esta carpeta:
 
