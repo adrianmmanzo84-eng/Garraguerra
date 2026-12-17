@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GARRA DE GUERRA – prototipo de la garra</title>
+<meta name="claude:search" content="Prototipo jugable de una máquina de garra con física real para un juego casual de ejército de caricatura. Se mueve la garra con el dedo en una franja de control, se suelta para bajar y se intenta sacar cápsulas con soldaditos, cajas de monedas y granadas por la boca de salida. Incluye mejoras de la garra para probar y una pantalla de resultados por visita.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1d2414,#12170c);--ink:#2b2416;--olive:#556b2f;--gold:#ffc531;--red:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#wrap{position:relative}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#gear{position:absolute;right:2.4%;top:1.6%;width:9%;aspect-ratio:1;border:0;border-radius:28%;background:rgba(255,255,255,.12);color:#fff;font:700 1.25em/1 "Baloo 2",system-ui;cursor:pointer}
+#gear:focus-visible,#ov button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:.8em;background:rgba(12,16,8,.62);backdrop-filter:blur(3px)}
+#ov.on{display:flex}
+.card{background:#f6f0dc;color:var(--ink);border-radius:1em;padding:1em;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 .35em 0 #8b7a45;border:3px solid #2b2416}
+.card h1{font:2.1em/1.05 "Black Ops One",system-ui;margin:.15em 0;color:#3f5220}
+.card h2{font-size:1em;margin:.8em 0 .3em;color:#7a6a3a}
+.card p,.card li{font-size:.95em;margin:.25em 0}
+.card ul{text-align:left;padding-left:1.2em;margin:.4em 0}
+.row{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center}
+.card button{font:inherit;font-weight:700;border:0;cursor:pointer;border-radius:.7em;min-height:2.6em;padding:.35em .9em;background:#e4dbbd;color:var(--ink)}
+.card button.on{background:var(--olive);color:#fff}
+.card button small{display:block;font-weight:500;font-size:.78em;opacity:.85}
+.big{background:var(--red)!important;color:#fff!important;font-size:1.2em!important;padding:.4em 1.6em!important;margin-top:.7em}
+.got{display:flex;flex-wrap:wrap;gap:.3em;justify-content:center;margin:.4em 0}
+.got span{display:flex;flex-direction:column;align-items:center;font-size:.8em;font-weight:700;width:4.6em}
+.got canvas{width:3.4em;height:3.4em}
+.note{font-size:.82em!important;color:#7a6a3a}
+.adbox{background:#2b2416;color:#fff;border-radius:.8em;padding:1.4em .8em;margin:.6em 0}
+.adbox b{font-size:2.4em;display:block}
+</style>
+<div id="wrap">
+  <canvas id="c" aria-label="Máquina de garra"></canvas>
+  <button id="gear" aria-label="Ajustes de prueba">⚙</button>
+  <div id="ov" role="dialog" aria-live="polite"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script>
+{
+const {Engine,Bodies,Body,Composite,Constraint,Query,Events}=Matter;
+const TAU=Math.PI*2,W=720,H=1280;
+const GL={x0:40,x1:680,y0:200,floor:900},CH={x1:190,top:670},RAIL=236,REST=270,HOME=300;
+// Recorrido de la garra: nunca sobre el hueco de salida ni pegada al vidrio
+const AX0=CH.x1+90,AX1=GL.x1-90;
+const TRAY={y0:974,y1:1064},CZ={x0:24,y0:1080,x1:696,y1:1262},SHK={x:628,y:1178,r:50};
+const FONT='"Baloo 2",system-ui,sans-serif',STENCIL='"Black Ops One","Baloo 2",system-ui';
+const $=s=>document.querySelector(s),cv=$('#c'),ctx=cv.getContext('2d'),wrap=$('#wrap'),ov=$('#ov');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)=>a+(b-a)*t;
+let k=1;
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H),dpr=Math.min(window.devicePixelRatio||1,2);wrap.style.width=W*s+'px';wrap.style.height=H*s+'px';wrap.style.fontSize=Math.max(14,30*s)+'px';cv.width=Math.round(W*s*dpr);cv.height=Math.round(H*s*dpr);k=s*dpr}
+addEventListener('resize',fit);fit();
+const store={get(n,d){try{const v=localStorage.getItem('garra.'+n);return v==null?d:JSON.parse(v)}catch(e){return d}},set(n,v){try{localStorage.setItem('garra.'+n,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({strong:false,wide:false,magnet:false,shake:true,extra:false,help:true,snd:true},store.get('cfg',{}));
+const saveCfg=()=>store.set('cfg',cfg);
+
+// ---------- Arte ----------
+const IM={},BUST={recluta:'recluta',granadero:'granadero',medico:'medico',ametrallador:'ametrallador',franco:'franco',zapador:'ingeniero',bazuca:'bazuca',comando:'comando',sargento:'general',robot:'robot'};
+const ART=['cl_ball_scrap','cl_ball_green','cl_ball_blue','cl_ball_gold','cl_ball_half','cl_crate','cl_grenade','cl_anchor','cl_claw_head','cl_arm','cl_rope','cl_winch','ui2_metal','ui2_header','ui2_lamp_on','ui2_lamp_off','ui2_hazard','ui2_chute','ui2_gear'].concat(Object.values(BUST).map(b=>b+'_bust'));
+let artReady=false;{let n=0;for(const a of ART){const i=new Image();i.onload=i.onerror=()=>{if(++n===ART.length){artReady=true;try{paintIcons()}catch(e){}}};i.src='assets/'+a+'.png';IM[a]=i}}
+const ok=n=>IM[n]&&IM[n].naturalWidth>0,asp=n=>IM[n].naturalWidth/IM[n].naturalHeight;
+const PAT={};function pat(c,n){if(!PAT[n])PAT[n]=c.createPattern(IM[n],'repeat');return PAT[n]}
+// ---------- Datos ----------
+const TY={
+ recluta:{n:'Recluta',cap:'verde',helmet:'#5f7d3a'},granadero:{n:'Granadero',cap:'verde',helmet:'#6b6b3a',mark:'gren'},medico:{n:'Médico',cap:'verde',helmet:'#f4f1e8',mark:'cross'},
+ ametrallador:{n:'Ametrallador',cap:'azul',helmet:'#4a5a2e',mark:'goggles'},franco:{n:'Francotirador',cap:'azul',mark:'hood'},zapador:{n:'Zapador',cap:'azul',helmet:'#d9a441',mark:'lamp'},
+ robot:{n:'Robot',cap:'chatarra'},
+ bazuca:{n:'Bazuquero',cap:'dorada',helmet:'#7a5a2e',mark:'goggles'},comando:{n:'Comando',cap:'dorada',mark:'bandana'},sargento:{n:'Sargento',cap:'dorada',helmet:'#4f6a32',mark:'star'}
+};
+const CAP={verde:{c:'#4cc26a',d:'#2c8446',r:34,den:.0012,grab:.8,slip:.06,label:'Común',types:['recluta','recluta','granadero','medico']},
+ azul:{c:'#3d8bff',d:'#2257b5',r:36,den:.0018,grab:.66,slip:.16,label:'Rara',types:['ametrallador','franco','zapador']},
+ dorada:{c:'#ffc531',d:'#c28307',r:38,den:.003,grab:.42,slip:.5,label:'Élite',types:['bazuca','comando','sargento']}};
+CAP.chatarra={c:'#c0504a',d:'#7a2a26',r:34,den:.0012,grab:.8,slip:.08,label:'Chatarra',types:['robot']};
+let UNL=null;const okTy=t=>!UNL||UNL.includes(t);
+const OTH={coins:{grab:.92,slip:.05},gren:{grab:.85,slip:.1},anchor:{grab:.7,slip:60}};
+
+// ---------- Sonido ----------
+let ac=null;
+function au(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d=.12,type='sine',v=.1,slide=0,delay=0){if(!cfg.snd||!ac)return;try{const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+const fanfare=n=>[0,4,7,12].slice(0,n).forEach((s,i)=>tone(523*Math.pow(2,s/12),.22,'square',.06,0,i*.09));
+const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+// ---------- Mundo ----------
+const engine=Engine.create();engine.gravity.y=1;engine.positionIterations=8;engine.velocityIterations=6;
+const world=engine.world,S={isStatic:true,friction:.4};
+Composite.add(world,[
+ Bodies.rectangle(W/2,GL.floor+30,W,60,S),Bodies.rectangle(GL.x0-30,600,60,1000,S),Bodies.rectangle(GL.x1+30,600,60,1000,S),
+ Bodies.rectangle(W/2,GL.y0-30,W,60,S),Bodies.rectangle(CH.x1+8,(CH.top+GL.floor)/2,16,GL.floor-CH.top,S)
+]);
+let objs=[],kin=[];
+let VMAX=6;const OBJF={group:0,category:4,mask:0xFFFFFFFF},CLAWF={group:0,category:2,mask:4},TOPY=RAIL+14;
+const claw={x:HOME,tx:HOME,y:REST,th:[.42,.42],stop:[false,false],base:[0,0],sw:0,swV:0,vx:0,px:HOME,hub:{x:HOME,y:REST},st:'intro',t:0,held:[],assist:[],relax:0,lifted:0,timer:8,tick:0,moved:false};
+const openTh=()=>cfg.wide?.7:.62,armL=()=>cfg.wide?160:150;
+// Los dedos se abren solo lo que entra entre las paredes (codo del dibujo incluido)
+const wallD=x=>Math.min(x-(x>CH.x1+5?CH.x1:GL.x0),GL.x1-x);
+const openAt=x=>{const d=wallD(x),L=armL();return Math.min(openTh(),Math.asin(clamp(Math.min((d-78)/75,(d-14)/L),0,.99)))};
+const rot=(x,y,a)=>({x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)});
+const fingers=()=>kin.slice(1);
+// Garra cinemática: cuerpos pesados que se mueven hacia su pose objetivo en cada paso, con colisiones reales.
+function makeClaw(){
+ kin.forEach(k=>Composite.remove(world,k.b));kin=[];const L=armL();
+ kin.push({b:Bodies.rectangle(0,0,60,34,{chamfer:{radius:10},friction:.8,collisionFilter:CLAWF}),ox:0,oy:0,hub:true});
+ for(const s of[-1,1]){const arm=Bodies.rectangle(0,L/2,16,L),hook=Bodies.rectangle(-s*15,L-4,38,12,{angle:s*.5});const b=Body.create({parts:[arm,hook],friction:1,frictionStatic:3,collisionFilter:CLAWF});kin.push({b,ox:b.position.x,oy:b.position.y,s,arm,hook})}
+ for(const k of kin){Body.setDensity(k.b,.3);Body.setInertia(k.b,Infinity);k.b.frictionAir=0}
+ Composite.add(world,kin.map(k=>k.b));claw.th=[openAt(claw.x),openAt(claw.x)];targets();
+ for(const k of kin){Body.setPosition(k.b,{x:k.t.x,y:k.t.y});Body.setAngle(k.b,k.t.a);Body.setVelocity(k.b,{x:0,y:0})}
+}
+function targets(){
+ const len=claw.y-TOPY+(claw.jit||0),sw=claw.sw,hx=claw.x-len*Math.sin(sw)+(claw.jx||0),hy=TOPY+len*Math.cos(sw);claw.hub={x:hx,y:hy};
+ for(const k of kin){if(k.hub){k.t={x:hx,y:hy,a:sw};continue}const a=-k.s*claw.th[k.s<0?0:1]+sw,pv=rot(k.s*14,12,sw),o=rot(k.ox,k.oy,a);k.t={x:hx+pv.x+o.x,y:hy+pv.y+o.y,a}}
+}
+Events.on(engine,'beforeUpdate',()=>{for(const k of kin){const b=k.b;Body.setVelocity(b,{x:k.t.x-b.position.x,y:k.t.y-b.position.y});Body.setAngularVelocity(b,k.t.a-b.angle);b.force.y-=b.mass*engine.gravity.y*engine.gravity.scale}});
+// Tope de velocidad: evita que el apretón de los dedos dispare cápsulas como proyectiles
+Events.on(engine,'afterUpdate',()=>{for(const o of objs){const v=o.velocity,sp=Math.hypot(v.x,v.y);if(sp>VMAX)Body.setVelocity(o,{x:v.x*VMAX/sp,y:v.y*VMAX/sp});if(Math.abs(o.angularVelocity)>.25)Body.setAngularVelocity(o,Math.sign(o.angularVelocity)*.25)}});
+const touching=(part,list)=>Query.collides(part,list).map(c=>c.bodyA.parent||c.bodyA);
+
+function pickKind(v){
+ const has=c=>CAP[c].types.some(okTy);
+ const w=[['verde',58],['azul',has('azul')?14+2*(v-1):0],['dorada',has('dorada')?3+1.2*(v-1):0],['chatarra',12],['coins',7],['gren',11],['anchor',v>=3?3:0]];
+ let r=Math.random()*w.reduce((a,b)=>a+b[1],0);for(const[n,x]of w){if((r-=x)<0)return n}return'verde';
+}
+function spawn(kind,x,y){
+ let b;
+ if(kind==='coins')b=Bodies.rectangle(x,y,60,46,{chamfer:{radius:9},density:.0012,friction:.45,restitution:.12});
+ else if(kind==='gren')b=Bodies.circle(x,y,26,{density:.0014,friction:.35,restitution:.25});
+ else if(kind==='anchor')b=Bodies.circle(x,y,40,{density:.012,friction:.6,restitution:.05});
+ else{const c=CAP[kind];b=Bodies.circle(x,y,c.r,{density:c.den,friction:.6,frictionStatic:1,restitution:.04,frictionAir:.014});const tl=c.types.filter(okTy);b.plugin={k:'cap',cap:kind,ty:(tl.length?tl:c.types)[Math.floor(Math.random()*(tl.length||c.types.length))]}}
+ if(!b.plugin||!b.plugin.k)b.plugin={k:kind};
+ b.collisionFilter={...OBJF};
+ Composite.add(world,b);objs.push(b);return b;
+}
+function settle(n){for(let i=0;i<n;i++){Engine.update(engine,1000/60);if(i%30===0)for(const o of objs)if(o.position.x<CH.x1+30&&o.position.y>CH.top-80)Body.setPosition(o,{x:rnd(420,640),y:rnd(260,340)})}}
+const PILE=22;
+function resetPile(){objs.forEach(b=>Composite.remove(world,b));objs=[];for(let i=0;i<PILE;i++){const col=i%6,row=Math.floor(i/6);spawn(pickKind(game.visit),250+col*72+rnd(-8,8),860-row*76)}settle(360)}
+function refill(){const need=PILE-objs.length;for(let i=0;i<need;i++)spawn(pickKind(game.visit),250+(i%6)*70+rnd(-10,10),300-Math.floor(i/6)*80)}
+
+// ---------- Juego ----------
+const game={visit:1,att:3,coins:0,squad:{},v:null};
+const newVisitStats=()=>({got:[],coins:0,tries:0,prized:0,slips:0,adUsed:false,shaken:false,curPrize:false});
+let reveals=[],texts=[],parts2=[],shake=0,lastChance=false;
+function say(s,x,y,c='#fff',size=34,life=1){texts.push({s,x,y,c,size,t:0,life})}
+function puff(x,y,c,n=14,sp=420){for(let i=0;i<n;i++)parts2.push({x,y,vx:rnd(-.5,.5)*sp,vy:rnd(-1,.1)*sp,c,s:rnd(5,11),t:0,life:rnd(.5,.9),rot:rnd(0,TAU)})}
+function beginAttempt(){for(const o of objs)o.carried=false;claw.st='aim';claw.timer=8;claw.moved=false;claw.tx=claw.x;claw.held=[];clearAssist();claw.th=[openAt(claw.x),openAt(claw.x)];lastChance=cfg.help&&game.att===1&&game.v.prized===0}
+function startDrop(){if(claw.st!=='aim')return;claw.st='drop';ptr.id=null;game.v.tries++;game.v.curPrize=false;tone(300,.25,'sawtooth',.05,.5)}
+function stopDrop(){if(claw.st!=='drop')return;claw.st='hold';claw.t=0;tone(180,.08,'square',.07)}
+function clearAssist(){claw.assist.forEach(a=>{Composite.remove(world,a.c);a.b.collisionFilter={...OBJF}});claw.assist=[]}
+function assist(b,st){const c=Constraint.create({pointA:{x:claw.hub.x,y:claw.hub.y+armL()*.72},bodyB:b,length:0,stiffness:st,damping:.05});Composite.add(world,c);claw.assist.push({b,c})}
+// ---------- Agarre: la pinza toma 1, 2 o 3 bolas y las abraza ----------
+// Lugares dentro de la pinza (relativos al centro de la cabeza) y ángulo de cierre según cuántas lleva
+const SLOTS={1:[[0,94]],2:[[-25,98],[25,98]],3:[[-27,106],[27,106],[0,50]]},GRIP={0:.02,1:.07,2:.22,3:.29};
+const HELDF={group:0,category:4,mask:0xFFFFFFFF&~2};
+const SLIPB={verde:.08,azul:.18,dorada:.42,coins:.05,gren:.1,anchor:1};
+function grabStart(){
+ const hx=claw.hub.x,hy=claw.hub.y,L=armL();
+ let cand=objs.filter(o=>Math.abs(o.position.x-hx)<L*.78&&o.position.y>hy+10&&o.position.y<hy+L+95).sort((a,b)=>Math.hypot(a.position.x-hx,a.position.y-hy-95)-Math.hypot(b.position.x-hx,b.position.y-hy-95));
+ if(!cand.length&&lastChance){const o=objs.slice().sort((a,b)=>Math.hypot(a.position.x-hx,a.position.y-hy)-Math.hypot(b.position.x-hx,b.position.y-hy))[0];if(o&&Math.hypot(o.position.x-hx,o.position.y-hy)<200)cand=[o]}
+ const r=Math.random(),want=window.__N||cfg.wide?(r<.38?1:r<.75?2:3):(r<.5?1:r<.83?2:3);
+ let take=cand.slice(0,Math.min(want,cand.length));
+ if(take.some(o=>o.plugin.k==='anchor'))take=[take.find(o=>o.plugin.k==='anchor')]; // el ancla ocupa toda la pinza
+ claw.held=take;claw.grip=GRIP[take.length];claw.prog=0;claw.confirmed=true;
+ for(const k of kin)k.b.collisionFilter={group:0,category:2,mask:0}; // la pinza se cierra sin trabarse con las bolas que no lleva
+ const sl=SLOTS[take.length]||[];
+ // la bola más baja va abajo
+ take.sort((a,b)=>b.position.y-a.position.y);
+ take.forEach((o,i)=>{o.collisionFilter=HELDF;const c=Constraint.create({pointA:{x:o.position.x,y:o.position.y},bodyB:o,length:0,stiffness:.02,damping:.2});Composite.add(world,c);
+  const base=SLIPB[o.plugin.k==='cap'?o.plugin.cap:o.plugin.k]??.1;let p=base+(take.length-1)*.04;if(cfg.strong)p*=.45;if(cfg.help)p*=.6;if(lastChance&&o.plugin.k!=='anchor')p=0;
+  o.slipAt=Math.random()<p?rnd(40,320):Infinity;claw.assist.push({b:o,c,slot:sl[i]})});
+ if(!take.length){const near=objs.some(o=>Math.abs(o.position.x-hx)<110&&o.position.y>hy&&o.position.y<hy+L+60);say(near?'¡Se escapó!':'Nada…',hx,hy+L+10,'#ffd84d',34)}
+}
+function dropHeld(o,msg){if(msg)o.carried=false;const a=claw.assist.find(a=>a.b===o);if(a){Composite.remove(world,a.c);claw.assist=claw.assist.filter(x=>x!==a)}o.collisionFilter={...OBJF};claw.held=claw.held.filter(x=>x!==o);
+ if(msg){game.v.slips++;say(o.plugin.k==='anchor'?'¡Muy pesada!':'¡Se resbaló!',o.position.x,o.position.y-50,'#ffd84d',34);tone(520,.35,'triangle',.07,.5);vib(40)}}
+function slipTick(){for(const o of claw.held.slice()){if(!objs.includes(o)){claw.held=claw.held.filter(x=>x!==o);continue}if(claw.prog>o.slipAt){dropHeld(o,true);claw.relaxT=.25}}}
+function releaseAll(){for(const o of claw.held.slice())dropHeld(o,false);clearAssist()}
+// (versión anterior, ya no se usa)
+// Qué quedó dentro de la jaula de los dedos al cerrar
+function computeHeld(){
+ const L=armL(),[fl,fr]=fingers(),xl=fl.arm.position.x,xr=fr.arm.position.x,hy=claw.hub.y;
+ claw.held=objs.filter(o=>o.position.x>xl-4&&o.position.x<xr+4&&o.position.y>hy+8&&o.position.y<hy+L+28);claw.held.forEach(o=>o.y0=o.position.y);claw.confirmed=false;
+ const heavy=claw.held.reduce((m,o)=>Math.max(m,o.mass),0);
+ // Cuanto más pesa la carga, más se abren los dedos al subir (como en las máquinas reales)
+ claw.relax=heavy?clamp(.0055*Math.pow(heavy,.9),0,.4)*(cfg.strong?.4:1)+rnd(-.012,.02):0;
+ if(lastChance)claw.relax=Math.min(claw.relax,.01);
+ if(cfg.help)for(const o of claw.held)if(o.plugin.k!=='anchor')assist(o,lastChance?.03:.0025);
+ if(cfg.magnet)for(const o of objs)if(o.plugin.k==='coins'&&!claw.held.includes(o)&&Math.hypot(o.position.x-claw.hub.x,o.position.y-hy-L)<160){assist(o,.012);claw.held.push(o);say('¡Imán!',o.position.x,o.position.y-40,'#9fd8ff',26,.8)}
+ const near=objs.some(o=>Math.abs(o.position.x-claw.hub.x)<90&&o.position.y>hy&&o.position.y<hy+L+60);
+ if(!claw.held.length)say(near?'¡Se escapó!':'Nada…',claw.hub.x,hy+L+10,'#ffd84d',34);
+}
+// Al subir 60 px, solo cuenta como agarrado lo que realmente subió con la garra
+function confirmHeld(){claw.confirmed=true;const lost=claw.held.filter(o=>o.y0-o.position.y<55);for(const o of lost){const a=claw.assist.find(a=>a.b===o);if(a){Composite.remove(world,a.c);claw.assist=claw.assist.filter(x=>x!==a)}}const had=claw.held.length;claw.held=claw.held.filter(o=>!lost.includes(o));if(had&&!claw.held.length)say('¡Se escapó!',claw.hub.x,claw.hub.y+armL()+20,'#ffd84d',34)}
+function slipCheck(){
+ const L=armL();
+ for(const o of claw.held.slice()){if(!objs.includes(o)){claw.held=claw.held.filter(x=>x!==o);continue}
+  if(o.position.y>claw.hub.y+L+60||Math.abs(o.position.x-claw.hub.x)>110){claw.held=claw.held.filter(x=>x!==o);const a=claw.assist.find(a=>a.b===o);if(a){Composite.remove(world,a.c);claw.assist=claw.assist.filter(x=>x!==a)}
+   game.v.slips++;say(o.plugin.k==='anchor'?'¡Muy pesada!':'¡Se resbaló!',o.position.x,o.position.y-50,'#ffd84d',34);tone(520,.35,'triangle',.07,.5);vib(40)}}
+}
+// Una bola que cae a la salida sin haber sido llevada por la garra (rebote, sacudida, explosión) no cuenta: vuelve al montón.
+function bounceBack(o){Body.setPosition(o,{x:rnd(420,640),y:rnd(230,300)});Body.setVelocity(o,{x:0,y:0});Body.setAngularVelocity(o,0);say('Rebote: no cuenta',115,820,'#c9c9c9',24,.9);puff(115,860,'#999',8)}
+function collect(b){
+ Composite.remove(world,b);objs=objs.filter(x=>x!==b);claw.held=claw.held.filter(x=>x!==b);claw.assist.filter(a=>a.b===b).forEach(a=>Composite.remove(world,a.c));claw.assist=claw.assist.filter(a=>a.b!==b);const p=b.plugin,v=game.v;
+ if(p.k==='cap'&&p.cap==='chatarra'){say('¡Era un robot!',115,820,'#ff8a7a',32);puff(115,860,'#c0504a',14);tone(160,.3,'sawtooth',.06,.5);return}
+ if(!v.curPrize){v.curPrize=true;v.prized++}
+ if(p.k==='cap'){game.squad[p.ty]=(game.squad[p.ty]||0)+1;v.got.push(p.ty);reveals.push({ty:p.ty,cap:p.cap,t:0});fanfare(p.cap==='dorada'?4:p.cap==='azul'?3:2);vib(p.cap==='dorada'?80:30);puff(115,860,CAP[p.cap].c,18);
+  const n=game.squad[p.ty];if(n%3===0)setTimeout(()=>say(`¡Ascenso! ${TY[p.ty].n} ${'★'.repeat(Math.min(3,1+Math.floor(Math.log(n)/Math.log(3))))}`,W/2,640,'#ffc531',36,1.6),900)}
+ else if(p.k==='coins'){const c=Math.floor(rnd(10,26));game.coins+=c;v.coins+=c;say('+'+c+' monedas',115,820,'#ffc531',32);puff(115,860,'#ffc531',16);tone(1320,.1,'square',.05);tone(1760,.14,'square',.05,0,.07)}
+ else if(p.k==='gren'){say('¡BUM!',200,700,'#ff7a3d',56,1);shake=22;vib(120);puff(200,720,'#9a9a9a',26,520);puff(200,720,'#ff9a3c',16,380);tone(90,.5,'sawtooth',.14,.3);
+  for(const o of objs){const dx=o.position.x-200,dy=o.position.y-720,d=Math.hypot(dx,dy);if(d<300){o.carried=true;const tx=110-o.position.x,ty=560-o.position.y,l=Math.hypot(tx,ty)||1,f=(1-d/300)*22+6;Body.setVelocity(o,{x:o.velocity.x+tx/l*f,y:o.velocity.y+ty/l*f})}}}
+ else say('¡Ancla!',115,820,'#ccc',30);
+}
+function shakeMachine(){if(claw.st!=='aim'||!cfg.shake||game.v.shaken)return;game.v.shaken=true;shake=18;vib(80);tone(70,.4,'square',.08,.6);for(const o of objs)Body.setVelocity(o,{x:rnd(-7,7),y:rnd(-13,-5)});say('¡Sacudida!',W/2,520,'#fff',40)}
+function endAttempt(){game.att--;if(game.att<=0){claw.st='results';setTimeout(showResults,700)}else{refill();claw.st='settle';claw.t=0}}
+
+function update(dt){
+ const L=armL();claw.tick-=dt;
+ const moving=['drop','lift','carry','back'].includes(claw.st);if(moving&&claw.tick<=0){claw.tick=.12;tone(95,.06,'square',.015)}
+ const ot=openTh(),fs=fingers();
+ switch(claw.st){
+  case'aim':{const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(kx){claw.tx+=kx*430*dt;claw.moved=true}claw.tx=clamp(claw.tx,AX0,AX1);const d=claw.tx-claw.x;claw.x+=clamp(d,-520*dt,520*dt);{const o=openAt(claw.x);for(let i=0;i<2;i++)claw.th[i]+=clamp(o-claw.th[i],-2*dt,2*dt)}claw.timer-=dt;if(claw.timer<=0)startDrop();break}
+  case'drop':{claw.y+=(claw.y>470?170:420)*dt;if(claw.y>RAIL+140){const hubHit=touching(kin[0].b,objs).length>0,hookHit=fs.some(f=>touching(f.hook,objs).some(o=>o.position.y>f.hook.position.y-6)),tip=Math.max(...fs.map(f=>f.hook.position.y));if(hubHit||hookHit||tip>=GL.floor-16)stopDrop()}break}
+  case'hold':claw.t+=dt;if(claw.t>.12){claw.st='close';claw.t=0;grabStart();tone(140,.12,'sawtooth',.05,.3)}break;
+  case'close':{claw.t+=dt;let done=true;
+   for(let i=0;i<2;i++){if(claw.th[i]>claw.grip){claw.th[i]=Math.max(claw.grip,claw.th[i]-1.15*dt);done=false}}
+   const st=clamp(claw.t/.45,0,1);for(const a of claw.assist)a.c.stiffness=.02+st*.3;
+   if(done&&claw.t>.3){claw.st='squeeze';claw.t=0;tone(110,.09,'square',.09);tone(80,.14,'square',.07,0,.08);vib(35)}break}
+  case'squeeze':{claw.t+=dt;const q=Math.sin(Math.PI*clamp(claw.t/.38,0,1));
+   for(let i=0;i<2;i++)claw.th[i]=claw.grip-(claw.held.length?.07:.02)*q;
+   claw.jx=Math.sin(claw.t*70)*2.2*q;claw.jit=q*3;for(const a of claw.assist)a.c.stiffness=.6;
+   if(claw.t>.45){claw.jx=0;claw.jit=0;claw.base=[claw.grip,claw.grip];claw.st='lift';claw.lifted=0}break}
+  case'lift':{const v=280*dt;claw.y-=v;claw.lifted+=v;claw.prog+=v;slipTick();if(claw.y<=REST){claw.y=REST;claw.st='carry'}break}
+  case'carry':for(const o of claw.held)o.carried=true;claw.x-=360*dt;claw.prog+=360*dt;slipTick();if(claw.x<=128){claw.x=128;claw.st='release';claw.t=0;releaseAll();tone(240,.1,'square',.06)}break;
+  case'release':for(const o of claw.held)o.carried=true;claw.t+=dt;for(let i=0;i<2;i++)claw.th[i]=lerp(claw.grip,Math.max(claw.grip,openAt(claw.x)),clamp(claw.t/.3,0,1));if(claw.t>.55){claw.st='back';claw.held=[]}break;
+  case'back':claw.x+=360*dt;if(claw.x>=HOME){claw.x=HOME;claw.st='wait';claw.t=0;for(const k of kin)k.b.collisionFilter={...CLAWF}}break;
+  case'wait':claw.t+=dt;if(claw.t>.9)endAttempt();break;
+  case'settle':claw.t+=dt;if(claw.t>1.8)beginAttempt();break;
+ }
+ // Balanceo del cable según la aceleración del carro
+ const vx=(claw.x-claw.px)/dt,ax=(vx-claw.vx)/dt;claw.px=claw.x;claw.vx=vx;
+ claw.swV+=(-ax*.00035-34*claw.sw-4.2*claw.swV)*dt;claw.sw=clamp(claw.sw+claw.swV*dt,-.28,.28);
+ if(claw.relaxT>0&&['lift','carry'].includes(claw.st)){claw.relaxT-=dt;const q=Math.sin(Math.PI*clamp(1-claw.relaxT/.25,0,1));for(let i=0;i<2;i++)claw.th[i]=claw.grip+.12*q}
+ targets();
+ for(const a of claw.assist){const sl=a.slot||[0,98],p=rot(sl[0],sl[1],claw.sw);a.c.pointA.x=claw.hub.x+p.x;a.c.pointA.y=claw.hub.y+p.y;if(claw.st!=='close')Body.setAngularVelocity(a.b,a.b.angularVelocity*.8)}
+ let slow=false;
+ for(const o of objs.slice()){if(claw.held.includes(o))continue;const p=o.position;if(p.x<CH.x1-6&&p.y>CH.top+30){if(o.carried)collect(o);else bounceBack(o)}else if(p.x>150&&p.x<250&&p.y<CH.top+20&&p.y>CH.top-120&&Math.hypot(o.velocity.x,o.velocity.y)>1.2&&o.velocity.x<0)slow=true}
+ for(const o of claw.held.slice())if(o.position.x<CH.x1-6&&o.position.y>CH.top+30){if(o.carried)collect(o);else bounceBack(o)}
+ engine.timing.timeScale=slow?.4:1;
+}
+function fx(dt){
+ for(const r of reveals)r.t+=dt;if(reveals.length&&reveals[0].t>1.2){reveals.shift();if(reveals[0])reveals[0].t=0}
+ for(const t of texts)t.t+=dt;texts=texts.filter(t=>t.t<t.life);
+ for(const p of parts2){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.rot+=dt*6}parts2=parts2.filter(p=>p.t<p.life);
+ shake=Math.max(0,shake-dt*50);
+}
+
+// ---------- Dibujo ----------
+function rr(x,y,w,h,r,c=ctx){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else{c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}}
+function txt(s,x,y,size,col,align='center',font=FONT,w=800,outline=null){ctx.font=`${w} ${size}px ${font}`;ctx.textAlign=align;ctx.textBaseline='middle';if(outline){ctx.lineJoin='round';ctx.lineWidth=size*.2;ctx.strokeStyle=outline;ctx.strokeText(s,x,y)}ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function starP(c,x,y,R,r){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath()}
+// Retrato del soldado: el busto recortado en círculo (cabeza centrada en x,y; s = radio de la cabeza)
+function head(c,x,y,s,ty,clip=true){const n=BUST[ty]+'_bust';if(!ok(n))return;const h=s*5.2,w=h*asp(n);
+ c.save();if(clip){c.beginPath();c.arc(x,y+s*.25,s*1.3,0,TAU);c.clip()}c.drawImage(IM[n],x-w/2,y-h*.19,w,h);c.restore()}
+const BALL={chatarra:'cl_ball_scrap',verde:'cl_ball_green',azul:'cl_ball_blue',dorada:'cl_ball_gold'};
+function capsule(c,r,cap,ty,ang=0){
+ // mitad de arriba transparente con el soldado adentro, mitad de abajo del color de la rareza
+ c.save();c.beginPath();c.arc(0,0,r*.94,0,TAU);c.clip();c.fillStyle='rgba(200,230,255,.25)';c.fillRect(-r,-r,r*2,r*2);c.rotate(-ang);head(c,0,-r*.3,r*.52,ty,false);c.restore();
+ const b=BALL[cap];if(ok(b)){c.save();c.beginPath();c.rect(-r*1.1,-r*.02,r*2.2,r*1.2);c.clip();c.drawImage(IM[b],-r*1.04,-r*1.04,r*2.08,r*2.08);c.restore()}
+ if(ok('cl_ball_half'))c.drawImage(IM.cl_ball_half,-r*1.04,-r*1.04,r*2.08,r*2.08);
+}
+function drawObj(b){
+ const p=b.plugin;ctx.save();ctx.translate(b.position.x,b.position.y);ctx.rotate(b.angle);
+ if(p.k==='cap')capsule(ctx,b.circleRadius,p.cap,p.ty,b.angle);
+ else if(p.k==='coins'&&ok('cl_crate')){ctx.drawImage(IM.cl_crate,-36,-30,72,63)}
+ else if(p.k==='gren'&&ok('cl_grenade')){ctx.drawImage(IM.cl_grenade,-24,-29,48,56)}
+ else if(p.k==='anchor'&&ok('cl_anchor')){ctx.drawImage(IM.cl_anchor,-44,-49,88,98)}
+ else if(p.k==='coins'){rr(-30,-23,60,46,9);ctx.fillStyle='#a8743a';ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#7a5226';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-26,-8);ctx.lineTo(26,-8);ctx.moveTo(-26,8);ctx.lineTo(26,8);ctx.stroke();ctx.fillStyle='#ffc531';ctx.beginPath();ctx.arc(0,0,13,0,TAU);ctx.fill();ctx.strokeStyle='#1b1a12';ctx.stroke();txt('$',0,1,18,'#8a5a0a')}
+ else if(p.k==='gren'){ctx.fillStyle='#3f5220';ctx.beginPath();ctx.ellipse(0,3,22,24,0,0,TAU);ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#2c3a16';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,3);ctx.lineTo(20,3);ctx.moveTo(0,-20);ctx.lineTo(0,26);ctx.stroke();ctx.fillStyle='#9a9a9a';ctx.fillRect(-6,-28,12,8);ctx.strokeStyle='#cfcfcf';ctx.lineWidth=3;ctx.beginPath();ctx.arc(10,-28,7,0,TAU);ctx.stroke()}
+ else{ctx.fillStyle='#6f7680';ctx.beginPath();ctx.arc(0,0,40,0,TAU);ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#cfd5dc';ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,-22,6,0,TAU);ctx.moveTo(0,-16);ctx.lineTo(0,24);ctx.moveTo(-14,-6);ctx.lineTo(14,-6);ctx.moveTo(-20,10);ctx.quadraticCurveTo(0,34,20,10);ctx.stroke()}
+ ctx.restore();
+}
+function poly(vs){ctx.beginPath();vs.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath()}
+function drawClaw(){
+ // Se dibuja la pose física real de cada pieza, con el arte de la lámina
+ const h=kin[0].b,top=rot(0,-17,h.angle),tx=h.position.x+top.x,ty=h.position.y+top.y;
+ const rl=Math.hypot(tx-claw.x,ty-TOPY),ra=Math.atan2(tx-claw.x,ty-TOPY);
+ ctx.save();ctx.translate(claw.x,TOPY);ctx.rotate(-ra);ctx.drawImage(IM.cl_rope,-6,-4,12,rl+8);ctx.restore();
+ for(const f of fingers()){const a=f.arm.vertices,t0={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},b0={x:(a[2].x+a[3].x)/2,y:(a[2].y+a[3].y)/2};
+  const L=Math.hypot(b0.x-t0.x,b0.y-t0.y),ang=Math.atan2(b0.x-t0.x,b0.y-t0.y),w=L*.5;
+  ctx.save();ctx.translate(t0.x,t0.y);ctx.rotate(-ang);if(f.s>0)ctx.scale(-1,1);ctx.drawImage(IM.cl_arm,-w*.72,-10,w,L+30);ctx.restore()}
+ ctx.save();ctx.translate(h.position.x,h.position.y);ctx.rotate(h.angle);const hw=armL()*1.2,hh=hw/asp('cl_claw_head');
+ ctx.drawImage(IM.cl_claw_head,0,0,IM.cl_claw_head.naturalWidth,IM.cl_claw_head.naturalHeight*.62,-hw/2,-hh*.42,hw,hh*.62);
+ ctx.fillStyle=claw.held.length?'#5ee07a':'#e5484d';ctx.beginPath();ctx.arc(0,-2,5,0,TAU);ctx.fill();ctx.restore();
+ const ww=120;ctx.drawImage(IM.cl_winch,claw.x-ww/2,RAIL-34,ww,ww/asp('cl_winch'));
+}
+function hazard(x,y,w,h){if(!ok('ui2_hazard'))return;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();const s=h/IM.ui2_hazard.naturalHeight;if(w>h){for(let i=x;i<x+w;i+=IM.ui2_hazard.naturalWidth*s-2)ctx.drawImage(IM.ui2_hazard,i,y,IM.ui2_hazard.naturalWidth*s,h)}else{ctx.translate(x,y);ctx.rotate(Math.PI/2);const s2=w/IM.ui2_hazard.naturalHeight;for(let i=0;i<h;i+=IM.ui2_hazard.naturalWidth*s2-2)ctx.drawImage(IM.ui2_hazard,i,-w,IM.ui2_hazard.naturalWidth*s2,w)}ctx.restore()}
+function hazardOld(x,y,w,h){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#ffc531';ctx.fillRect(x,y,w,h);ctx.fillStyle='#1b1a12';for(let i=-h;i<w;i+=36){ctx.beginPath();ctx.moveTo(x+i,y+h);ctx.lineTo(x+i+18,y+h);ctx.lineTo(x+i+18+h,y);ctx.lineTo(x+i+h,y);ctx.fill()}ctx.restore()}
+function draw(now){
+ ctx.setTransform(k,0,0,k,0,0);ctx.fillStyle='#1d2414';ctx.fillRect(0,0,W,H);if(!artReady)return;
+ // HUD
+ txt('Intentos',30,40,20,'#c9d6a3','left',FONT,700);for(let i=0;i<Math.max(game.att,cfg.extra?4:3);i++){ctx.beginPath();ctx.arc(44+i*34,74,12,0,TAU);ctx.fillStyle=i<game.att?'#e5484d':'rgba(255,255,255,.14)';ctx.fill()}
+ txt(`Visita ${game.visit}`,W/2,42,34,'#fff','center',STENCIL,400);txt('Cuartel · reclutamiento',W/2,76,18,'#c9d6a3','center',FONT,600);
+ ctx.fillStyle='#ffc531';ctx.beginPath();ctx.arc(520,56,15,0,TAU);ctx.fill();txt(String(game.coins),544,57,30,'#ffc531','left');
+ ctx.save();if(shake)ctx.translate(rnd(-1,1)*shake,rnd(-1,1)*shake);
+ // gabinete
+ rr(18,110,W-36,862,26);ctx.save();ctx.clip();ctx.fillStyle=pat(ctx,'ui2_metal');ctx.fillRect(18,110,W-36,862);ctx.restore();ctx.strokeStyle='#1b1a12';ctx.lineWidth=5;rr(18,110,W-36,862,26);ctx.stroke();
+ ctx.drawImage(IM.ui2_header,40,122,W-80,62);txt('CUARTEL DE RECLUTAMIENTO',W/2,154,30,'#2b2416','center',STENCIL,400);
+ for(let i=0;i<2;i++){const on=(Math.floor(now/300)+i)%2;ctx.drawImage(IM[on?'ui2_lamp_on':'ui2_lamp_off'],i?W-78:30,126,48,48)}
+ const gg=ctx.createLinearGradient(0,GL.y0,0,GL.floor);gg.addColorStop(0,'#203245');gg.addColorStop(1,'#2c4560');ctx.fillStyle=gg;ctx.fillRect(GL.x0,GL.y0,GL.x1-GL.x0,GL.floor-GL.y0);
+ ctx.drawImage(IM.ui2_chute,GL.x0,CH.top-8,CH.x1-GL.x0,GL.floor-CH.top+8);txt('SALIDA',115,CH.top+24,22,'#ffc531','center',STENCIL,400,'#1b1a12');
+ {const gh=22,gw=gh*asp('ui2_gear');for(let x=GL.x0;x<GL.x1;x+=gw-1)ctx.drawImage(IM.ui2_gear,x,RAIL-2,Math.min(gw,GL.x1-x),gh)}
+ for(const b of objs)drawObj(b);
+ drawClaw();
+ hazard(CH.x1,CH.top,16,GL.floor-CH.top);
+ ctx.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(GL.x0+120+i*190,GL.y0);ctx.lineTo(GL.x0+170+i*190,GL.y0);ctx.lineTo(GL.x0+40+i*190,GL.floor);ctx.lineTo(GL.x0-10+i*190,GL.floor);ctx.fill()}
+ ctx.strokeStyle='#1b1a12';ctx.lineWidth=5;ctx.strokeRect(GL.x0,GL.y0,GL.x1-GL.x0,GL.floor-GL.y0);
+ hazard(GL.x0,GL.floor+4,GL.x1-GL.x0,26);
+ for(const p of parts2){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.c;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s);ctx.restore()}ctx.globalAlpha=1;
+ if(engine.timing.timeScale<1)txt('¡Casi…!',W/2,GL.y0+60,40,'#ffd84d','center',STENCIL,400,'#1b1a12');
+ const rv=reveals[0];
+ if(rv){const t=rv.t,s=t<.25?t/.25:1,C=CAP[rv.cap];ctx.save();ctx.translate(W/2,520);ctx.globalAlpha=t>1?(1.2-t)/.2:1;
+  ctx.rotate(now/900);ctx.fillStyle=C.c+'55';for(let i=0;i<12;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,230*s,i*TAU/12,i*TAU/12+.18);ctx.fill()}ctx.rotate(-now/900);
+  ctx.scale(s,s);rr(-170,-150,340,300,30);ctx.fillStyle='rgba(27,26,18,.88)';ctx.fill();ctx.strokeStyle=C.c;ctx.lineWidth=6;ctx.stroke();
+  head(ctx,0,-78,30,rv.ty,false);txt(TY[rv.ty].n,0,80,40,'#fff','center',STENCIL,400);txt(C.label,0,120,24,C.c,'center',FONT,800);ctx.restore()}
+ for(const t of texts){const f=t.t/t.life;ctx.globalAlpha=f>.7?(1-f)/.3:1;txt(t.s,t.x,t.y-f*50,t.size*(f<.1?.7+f*3:1),t.c,'center',FONT,800,'#1b1a12')}ctx.globalAlpha=1;
+ ctx.restore();
+ // bandeja
+ rr(24,TRAY.y0,W-48,TRAY.y1-TRAY.y0,18);ctx.fillStyle='#2a3319';ctx.fill();
+ const ks=Object.keys(TY).filter(t=>game.squad[t]);
+ if(!ks.length)txt('Tu pelotón aparece acá',W/2,(TRAY.y0+TRAY.y1)/2,22,'rgba(255,255,255,.4)','center',FONT,600);
+ ks.forEach((t,i)=>{const x=64+i*76,y=TRAY.y0+38;head(ctx,x,y,22,t);txt('×'+game.squad[t],x+30,y+30,20,'#fff','center',FONT,800,'#1b1a12')});
+ // control
+ rr(CZ.x0,CZ.y0,CZ.x1-CZ.x0,CZ.y1-CZ.y0,30);ctx.fillStyle='#2f3d1c';ctx.fill();
+ const canShake=cfg.shake&&!game.v.shaken&&claw.st==='aim',tx0=CZ.x0+50,tx1=(canShake?SHK.x-SHK.r-30:CZ.x1-50);
+ if(claw.st==='aim'){
+  rr(CZ.x0+20,CZ.y0+14,(CZ.x1-CZ.x0-40)*clamp(claw.timer/8,0,1),10,5);ctx.fillStyle=claw.timer<3?'#e5484d':'#ffc531';ctx.fill();
+  const hx=lerp(tx0,tx1,(claw.tx-AX0)/(AX1-AX0));ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(tx0,1176);ctx.lineTo(tx1,1176);ctx.stroke();
+  ctx.beginPath();ctx.arc(hx,1176,26,0,TAU);ctx.fillStyle=ptr.id!==null?'#ffc531':'#c9d6a3';ctx.fill();
+  txt(ptr.id!==null?'Soltá para bajar':'Arrastrá ◀ ▶ y soltá para bajar',(tx0+tx1)/2,1226,22,'rgba(255,255,255,.75)','center',FONT,700);
+  if(canShake){ctx.beginPath();ctx.arc(SHK.x,SHK.y,SHK.r,0,TAU);ctx.fillStyle='#e5484d';ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=4;ctx.stroke();txt('Sacudir',SHK.x,SHK.y,20,'#fff','center',FONT,800)}
+ }else{const m={drop:'¡Tocá para frenar!',hold:'Cerrando…',close:'Cerrando…',lift:'Subiendo…',carry:'Hacia la salida…',release:'Soltando…',back:'…',wait:'…',settle:'Rellenando la vitrina…',intro:'',results:''}[claw.st]||'';txt(m,W/2,1170,claw.st==='drop'?40:28,claw.st==='drop'?'#ffc531':'rgba(255,255,255,.7)','center',claw.st==='drop'?STENCIL:FONT,claw.st==='drop'?400:700)}
+}
+
+// ---------- Interfaz ----------
+function hideOv(){ov.classList.remove('on');ov.innerHTML=''}
+function card(h){ov.innerHTML=`<div class="card">${h}</div>`;ov.classList.add('on');const b=ov.querySelector('.big');b&&b.focus({preventScroll:true})}
+function icons(list){return`<div class="got">${list.map(t=>`<span><canvas width="96" height="96" data-ty="${t}"></canvas>${TY[t].n}</span>`).join('')}</div>`}
+function paintIcons(){ov.querySelectorAll('canvas[data-ty]').forEach(c=>head(c.getContext('2d'),48,52,32,c.dataset.ty))}
+function showIntro(){card(`<h1>GARRA DE GUERRA</h1><p>Prototipo · Fase 0: solo la máquina de garra</p>
+ <ul><li>Arrastrá el dedo en la franja de abajo para mover la garra.</li><li>Soltá y baja sola; tocá de nuevo para frenarla antes.</li><li>Lo que cae en <b>SALIDA</b> se une a tu pelotón. Las granadas explotan y empujan cápsulas hacia la salida.</li><li>3 intentos por visita; con ⚙ probás las mejoras.</li></ul>
+ <p class="note">Qué evaluar: ¿dan ganas de un intento más? ¿Se siente habilidad o trampa? Teclado: flechas y Espacio.</p>
+ <button class="big" data-act="start">Empezar</button>`)}
+function showResults(){const v=game.v,ad=!v.adUsed;
+ if(EMB){card(`<h1>Fin de la garra</h1>${v.got.length?`<h2>Reclutaste</h2>${icons(v.got)}`:'<p>Esta vez no salió ningún soldado.</p>'}
+ <p>${v.coins?`Monedas: <b>+${v.coins}</b> · `:''}Intentos con premio: <b>${v.prized} de ${v.tries}</b></p>
+ ${ad?'<button class="big" data-act="ad">+1 intento<small>mirando un anuncio (simulado)</small></button>':''}
+ <div class="row" style="margin-top:.6em"><button ${ad?'':'class="big"'} data-act="embdone">Volver al tablero</button></div>`);paintIcons();return}
+ card(`<h1>Fin de la visita</h1>${v.got.length?`<h2>Reclutaste</h2>${icons(v.got)}`:'<p>Esta vez no salió ningún soldado.</p>'}
+ <p>Monedas: <b>+${v.coins}</b> · Intentos con premio: <b>${v.prized} de ${v.tries}</b> · Resbalones: <b>${v.slips}</b></p>
+ ${ad?'<button class="big" data-act="ad">+1 intento<small>mirando un anuncio (simulado)</small></button>':''}
+ <div class="row" style="margin-top:.6em"><button ${ad?'':'class="big"'} data-act="next">Siguiente visita</button><button data-act="fresh">Vitrina nueva</button></div>
+ <p class="note">Cada visita trae más cápsulas azules y doradas; desde la visita 3 aparecen anclas.</p>`);paintIcons()}
+function showCfg(){const b=(id,l,s)=>`<button class="${cfg[id]?'on':''}" data-act="t" data-v="${id}">${l}<small>${s}</small></button>`;
+ card(`<h1>Ajustes de prueba</h1><p class="note">Mejoras de la garra para comparar sensaciones. Se aplican desde el próximo intento.</p>
+ <div class="row">${b('strong','Agarre fuerte','Menos resbalones; doradas')}${b('wide','Garra ancha','Hasta 2 cápsulas')}${b('magnet','Imán','Atrae cajas de monedas')}${b('shake','Sacudida','1 por visita')}${b('extra','Intento extra','4 por visita')}${b('help','Ayuda invisible','Centra y perdona')}${b('snd','Sonido','')}</div>
+ <button class="big" data-act="close">Listo</button>`)}
+function fakeAd(cb){let n=3;card(`<h2>Anuncio con recompensa (simulado)</h2><div class="adbox">Espacio de anuncio<b id="adn">${n}</b></div>`);const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);cb()}},1000)}
+function newVisit(fresh){game.visit++;game.att=cfg.extra?4:3;game.v=newVisitStats();hideOv();if(fresh){resetPile();beginAttempt()}else{refill();claw.st='settle';claw.t=0}}
+let paused=null;
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;au();const a=b.dataset.act;
+ if(a==='start'){hideOv();beginAttempt()}
+ else if(a==='t'){cfg[b.dataset.v]=!cfg[b.dataset.v];saveCfg();if(b.dataset.v==='wide'&&claw.st==='aim')makeClaw();showCfg()}
+ else if(a==='close'){hideOv();if(claw.st==='aim'||claw.st==='intro'){makeClaw();if(claw.st==='intro')showIntro()}}
+ else if(a==='ad'){game.v.adUsed=true;fakeAd(()=>{game.att=1;hideOv();beginAttempt()})}
+ else if(a==='embdone'){parent.postMessage({type:'garraDone',got:game.v.got.slice(),coins:game.v.coins},'*')}
+ else if(a==='next')newVisit(false);
+ else if(a==='fresh')newVisit(true);
+});
+$('#gear').addEventListener('click',()=>{au();if(['aim','intro','results','settle'].includes(claw.st)||ov.classList.contains('on'))showCfg()});
+
+const ptr={id:null,lx:0},keys={};
+const toL=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
+cv.addEventListener('pointerdown',e=>{au();e.preventDefault();if(ov.classList.contains('on'))return;const p=toL(e);
+ if(claw.st==='drop'){stopDrop();return}
+ if(claw.st!=='aim')return;
+ if(cfg.shake&&!game.v.shaken&&Math.hypot(p.x-SHK.x,p.y-SHK.y)<SHK.r+8){shakeMachine();return}
+ if(p.y>TRAY.y0&&ptr.id===null){ptr.id=e.pointerId;ptr.lx=p.x;try{cv.setPointerCapture(e.pointerId)}catch(err){}}});
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==ptr.id||claw.st!=='aim')return;const p=toL(e);claw.tx=clamp(claw.tx+(p.x-ptr.lx)*1.15,AX0,AX1);ptr.lx=p.x;claw.moved=true});
+const up=e=>{if(e.pointerId!==ptr.id)return;ptr.id=null;if(claw.st==='aim')startDrop()};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{if(e.pointerId===ptr.id)ptr.id=null});
+addEventListener('keydown',e=>{if(ov.classList.contains('on'))return;au();keys[e.code]=true;if(['Space','ArrowDown'].includes(e.code)){e.preventDefault();if(e.repeat)return;claw.st==='aim'?startDrop():stopDrop()}if(e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const q in keys)keys[q]=false});
+
+// ---------- Bucle ----------
+let last=performance.now(),acc=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!ov.classList.contains('on')||claw.st==='results'){fx(dt);acc+=dt;let n=0;while(acc>=1/120&&n++<8){update(engine.timing.timeScale/120);Engine.update(engine,1000/120);acc-=1/120}if(n>=8)acc=0}
+ draw(now);requestAnimationFrame(frame)}
+game.v=newVisitStats();makeClaw();resetPile();
+const EMB=new URLSearchParams(location.search).has('embed');
+if(EMB){document.getElementById('gear').style.display='none';
+ addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='garra')return;au();
+  UNL=m.unl||null;game.visit=m.visit||1;game.att=m.tries||3;game.v=newVisitStats();game.coins=0;game.squad={};hideOv();resetPile();beginAttempt()});
+ parent.postMessage({type:'garraReady'},'*')}else showIntro();
+requestAnimationFrame(frame);
+window.__g={collect,claw,game,objs:()=>objs,kin:()=>kin,cfg,AX:[AX0,AX1],drop:x=>{claw.tx=x;startDrop()},ovon:()=>ov.classList.contains('on'),ovq:q=>{const b=ov.querySelector(q);if(b){const t=ov.innerText;b.click();return t}return null}};
+}
+</script>
+</body>
+</html>

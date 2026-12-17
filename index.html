@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="assets/ui_icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GARRA DE GUERRA – operación completa</title>
+<meta name="claude:search" content="Prototipo jugable del tablero de campaña de un juego casual de ejército de caricatura: 16 casillas en perspectiva, se tiran 2 dados y se elige 1, casillas con efectos (cuartel con garra, suministros, arsenal, taller, paracaidistas, campo minado, emboscada, eventos, puesto de mando), fortificación de casillas, patrulla enemiga y 3 vueltas que terminan en asaltos a fuertes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#1d2414,#12170c);--ink:#2b2416;--olive:#556b2f;--gold:#ffc531;--red:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#wrap{position:relative}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+iframe.sub{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#12170c}
+iframe.sub.on{display:block}
+iframe#fa{position:fixed;inset:auto;left:50%;top:50%;z-index:20}
+#ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:.8em;background:rgba(12,16,8,.62);backdrop-filter:blur(3px)}
+#ov.on{display:flex}
+.card{background:#f6f0dc;color:var(--ink);border-radius:1em;padding:1em;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 .35em 0 #8b7a45;border:3px solid #2b2416}
+.card h1{font:1.9em/1.05 "Black Ops One",system-ui;margin:.15em 0;color:#3f5220}
+.card h2{font-size:1em;margin:.7em 0 .3em;color:#7a6a3a}
+.card p{font-size:.95em;margin:.3em 0}
+.card img.logo{width:84%;display:block;margin:-.3em auto .2em}.card img.banner{width:100%;border-radius:12px;display:block;margin:.2em 0 .4em}.hq .ic{height:1.7em;vertical-align:middle;margin-right:.35em}.card img.stars{height:1.5em;vertical-align:middle;margin:0 1px}.card img.med{height:1.2em;vertical-align:-.25em}
+.card img.tile{width:7em;margin:-.2em auto .1em;display:block}
+.hq{display:grid;gap:.4em;margin-top:.5em}.hq button.maxed{background:#cfd8b0}.card button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:.45em;justify-content:center;margin-top:.6em}
+.col{display:flex;flex-direction:column;gap:.45em;margin-top:.6em}
+.card button{font:inherit;font-weight:700;border:0;cursor:pointer;border-radius:.7em;min-height:2.6em;padding:.35em .9em;background:#e4dbbd;color:var(--ink)}
+.card button small{display:block;font-weight:500;font-size:.8em;opacity:.85}
+.card button:disabled{opacity:.45;cursor:default}
+.card button.main{background:var(--red);color:#fff;font-size:1.15em;padding:.4em 1.5em}
+.card button.ok{background:var(--olive);color:#fff}
+.card button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.gens{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;margin-top:.6em}
+.gens button{display:flex;flex-direction:column;align-items:center;padding:.4em .2em}
+.gens img{width:4.6em}
+.got{display:flex;flex-wrap:wrap;gap:.25em;justify-content:center;margin:.5em 0;min-height:3em}
+.got span{display:flex;flex-direction:column;align-items:center;font-size:.72em;font-weight:700;width:4.4em;animation:pop .35s ease-out}
+.got img{width:3.6em;height:3.6em;object-fit:cover;object-position:50% 0;border-radius:50%;border:3px solid #2b2416}
+.got .verde img{background:#4cc26a}.got .azul img{background:#3d8bff}.got .dorada img{background:#ffc531}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.bars{margin:.6em 0;text-align:left;font-weight:700;font-size:.9em}
+.bar{height:1.1em;border-radius:.55em;background:#d8cfae;overflow:hidden;margin:.15em 0 .5em}
+.bar i{display:block;height:100%;border-radius:.55em}
+.note{font-size:.8em!important;color:#7a6a3a}
+.ms{display:grid;gap:3px;margin:.5em auto;max-width:21em}
+.ms button{aspect-ratio:1;min-height:0!important;padding:0!important;border-radius:.3em!important;background:#c9bf9a!important;font-size:1.1em;font-weight:800;box-shadow:inset 0 -2px 0 #8b7a45}
+.ms button.o{background:#efe8cf!important;box-shadow:none}
+.ms button.bomb{background:#e5484d!important;color:#fff!important}
+.adbox{background:#2b2416;color:#fff;border-radius:.8em;padding:1.4em .8em;margin:.6em 0}
+.adbox b{font-size:2.4em;display:block}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" aria-label="Tablero de campaña"></canvas>
+  <iframe class="sub" id="fg" title="Garra" src="garra/index.html?embed=1"></iframe>
+  <iframe class="sub" id="fa" title="Asalto" src="asalto/index.html?embed=1"></iframe>
+  <div id="ov" role="dialog" aria-live="polite"></div>
+</div>
+<script>
+const W=720,H=1280,TAU=Math.PI*2;
+const $=s=>document.querySelector(s),cv=$('#c'),ctx=cv.getContext('2d'),wrap=$('#wrap'),ov=$('#ov');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const FONT='"Baloo 2",system-ui,sans-serif',STENCIL='"Black Ops One","Baloo 2",system-ui';
+let k=1;
+const later=(ms,f)=>setTimeout(f,window.__fast?Math.min(ms,20):ms);
+const LIFE=3.2; // segundos que se ve cada aviso
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H),dpr=Math.min(window.devicePixelRatio||1,2);wrap.style.width=W*s+'px';wrap.style.height=H*s+'px';wrap.style.fontSize=Math.max(14,30*s)+'px';cv.width=Math.round(W*s*dpr);cv.height=Math.round(H*s*dpr);k=s*dpr}
+addEventListener('resize',fit);fit();
+
+// ---------- Arte ----------
+const ZONES=['desert','snow','jungle','city','moon'],ZNAME={desert:'Desierto',snow:'Nieve',jungle:'Selva',city:'Ciudad en ruinas',moon:'Luna'},ZBASE={desert:'#e6c283',snow:'#dfe8f0',jungle:'#4d4326',city:'#5e5650',moon:'#8d8d93'};
+const TILEMETA={"paracaidistas":.6726,"salida":.4764,"cuartel":.5432,"suministros":.5388,"arsenal":.5452,"taller":.5738,"minas":.4767,"emboscada":.4712,"evento":.5259,"mando":.6469};
+const IM={},ART=['ficha','patrulla','gen_dinamita','gen_suerte','gen_tuercas','d_mando','sc_sky','sc_sand','fx_star','fx_boom3','ui_coin'];
+for(const t in TILEMETA)ART.push('t_'+t);for(let i=1;i<=6;i++)ART.push('d'+i);
+const BUSTS=['recluta','granadero','medico','ametrallador','franco','bazuca','ingeniero','comando','general'];for(const b of BUSTS)ART.push(b+'_bust');
+let artReady=false;{let n=0;for(const a of ART){const i=new Image();i.onload=i.onerror=()=>{if(++n===ART.length){artReady=true;start()}};i.src='assets/'+a+'.png';IM[a]=i}}
+const asp=n=>IM[n].naturalWidth/IM[n].naturalHeight;
+
+// ---------- Datos ----------
+const TY={recluta:{n:'Recluta',p:1,b:'recluta',tags:['INF']},granadero:{n:'Granadero',p:1.4,b:'granadero',tags:['INF','EXP']},medico:{n:'Médico',p:1.2,b:'medico',tags:['APO']},
+ ametrallador:{n:'Ametrallador',p:2,b:'ametrallador',tags:['PES']},franco:{n:'Francotirador',p:2,b:'franco',tags:['ELI']},zapador:{n:'Zapador',p:1.5,b:'ingeniero',tags:['APO']},
+ bazuca:{n:'Bazuquero',p:3,b:'bazuca',tags:['PES','EXP']},comando:{n:'Comando',p:3,b:'comando',tags:['INF','ELI']},sargento:{n:'Sargento',p:3.2,b:'general',tags:['ELI']}};
+const CAPS={verde:['recluta','recluta','granadero','medico'],azul:['ametrallador','franco','zapador'],dorada:['bazuca','comando','sargento']};
+const TAGN={INF:'Infantería',PES:'Pesados',ELI:'Élite',APO:'Apoyo',EXP:'Explosivos'};
+const RANKM=[0,1,1.8,3.2];
+const VEH={jeep:{n:'Jeep',p:4,d:'Rápido, con ametralladora'},tanque:{n:'Tanque',p:8,d:'Lento y muy duro'},heli:{n:'Helicóptero',p:6,d:'+20 % contra el jefe'}};
+const TILES={
+ salida:{n:'Salida',d:'Al pasar: +20 monedas y asalto al fuerte'},
+ cuartel:{n:'Cuartel',d:'Jugás la garra al pasar; si caés justo, +2 intentos',up:true,lv:['3 intentos','4 intentos','5 intentos']},
+ suministros:{n:'Suministros',d:'Monedas',up:true,lv:['+15 a 30','+35 a 45','+60']},
+ arsenal:{n:'Arsenal',d:'Elegís 1 de 3 mejoras de tropa',up:true,lv:['+20 %','+30 %','+40 %']},
+ taller:{n:'Taller',d:'Elegís un vehículo'},
+ paracaidistas:{n:'Paracaidistas',d:'Cae un soldado gratis',up:true,lv:['1 soldado','2 soldados','2 soldados, uno raro']},
+ minas:{n:'Campo minado',d:'Perdés 1 soldado (salvo con Zapador)',up:true,max:2,lv:['Activo','Desactivado']},
+ emboscada:{n:'Emboscada',d:'Mini asalto contra 3 robots'},
+ evento:{n:'Evento',d:'Una decisión con riesgo'},
+ mando:{n:'Puesto de mando',d:'Elegís 1 de 3 ventajas'}};
+const ORDER=['salida','suministros','cuartel','emboscada','minas','arsenal','suministros','paracaidistas','emboscada','cuartel','evento','minas','taller','emboscada','mando','arsenal'];
+// Recorrido en anillo sobre una grilla isométrica 5×5: Salida abajo, sentido horario en pantalla
+const PATH=[];for(let i=4;i>=0;i--)PATH.push([i,4]);for(let j=3;j>=0;j--)PATH.push([0,j]);for(let i=1;i<=4;i++)PATH.push([i,0]);for(let j=1;j<=3;j++)PATH.push([4,j]);
+const TW=140,TH=70,BX=W/2,BY=455;
+const iso=(i,j)=>({x:BX+(i-j)*TW/2,y:BY+(i+j)*TH/2});
+const FORT=[0,10,24,35],FORTN=['','Fuerte 1','Fuerte 2','Fuerte 3 · Jefe Aplanadora'];
+const COST=[0,0,40,90];
+
+// ---------- Estado ----------
+let S;
+const ZIM={};function zoneImg(z){for(const n of['sky','sand']){const k=z+'_'+n;if(!ZIM[k]){const im=new Image();im.src='asalto/assets/z_'+z+'_'+n+'.png';ZIM[k]=im}}}
+function newGame(gen){
+ S={gen,zone:ZONES[OPS%ZONES.length],lap:1,pos:0,coins:30+15*hq('caja'),squad:[],tiles:ORDER.map(t=>({t,lv:1})),up:{INF:0,PES:0,ELI:0,APO:0,EXP:0},veh:gen==='tuercas'?'jeep':null,
+  perks:[],mandoDice:0,luckRe:true,hpm:1,skip:0,freeFort:false,adReroll:true,adRevive:true,dice:[],st:'roll',hop:null,patrol:{pos:8,hop:null,up:{a:0,b:0,g:0},flash:0},extra:false,log:[],medals:0,stats:{turns:0,claw:0,soldiers:0}};
+ for(const t of['recluta','recluta','recluta','granadero'])addSoldier(t,true);
+ for(let i=0;i<hq('res');i++)addSoldier('recluta',true);
+}
+const has=p=>S.perks.includes(p);
+function addSoldier(ty,quiet){S.squad.push({ty,r:1});S.stats.soldiers++;merge(quiet)}
+function merge(quiet){let again=true;while(again){again=false;const c={};for(const s of S.squad){const key=s.ty+s.r;(c[key]=c[key]||[]).push(s)}
+ for(const key in c){const g=c[key];if(g.length>=3&&g[0].r<3){const ty=g[0].ty,r=g[0].r;S.squad=S.squad.filter(s=>!g.slice(0,3).includes(s));S.squad.push({ty,r:r+1});if(!quiet)toast(`¡Ascenso! ${TY[ty].n} ${'★'.repeat(r+1)}`,'#ffc531');again=true;break}}}}
+function soldierPower(s){const T=TY[s.ty];let m=1;for(const g of T.tags){m+=S.up[g];if(g==='EXP'&&S.gen==='dinamita')m+=.3}return T.p*RANKM[s.r]*m*(1+.04*hq('ent'))}
+function power(boss,noVeh){let p=S.squad.reduce((a,s)=>a+soldierPower(s),0);if(S.veh&&!noVeh){p+=VEH[S.veh].p;if(boss&&S.veh==='heli')p*=1.2}if(has('aereo'))p*=1.15;return Math.round(p*10)/10}
+function loseSoldier(){if(!S.squad.length)return null;const s=S.squad.splice(Math.floor(Math.random()*S.squad.length),1)[0];return s}
+// ---------- Desbloqueo de soldados con el tiempo ----------
+const UNLOCKS=[['recluta',0],['granadero',0],['medico',0],['ametrallador',0],['franco',1],['zapador',2],['bazuca',3],['comando',5],['sargento',7]];
+const store={get(n,d){try{const v=localStorage.getItem('gg.'+n);return v==null?d:JSON.parse(v)}catch(e){return d}},set(n,v){try{localStorage.setItem('gg.'+n,JSON.stringify(v))}catch(e){}}};
+let OPS=store.get('ops',0),ALLUNL=store.get('all',false),MED=store.get('med',0),HQ=store.get('hq',{});
+const hq=k=>HQ[k]||0;
+const unlocked=()=>UNLOCKS.filter(u=>ALLUNL||OPS>=u[1]).map(u=>u[0]);
+function pc(c){const u=unlocked();for(const k of c==='dorada'?['dorada','azul','verde']:c==='azul'?['azul','verde']:['verde']){const l=CAPS[k].filter(t=>u.includes(t));if(l.length)return pick(l)}return 'recluta'}
+function capsule(){const r=Math.random(),c=r<.65?'verde':r<.9?'azul':'dorada';const ty=pc(c);return{c:CAPS.dorada.includes(ty)?'dorada':CAPS.azul.includes(ty)?'azul':'verde',ty}}
+
+// ---------- Texto flotante ----------
+let toasts=[];function toast(s,c='#fff',x=W/2,y=318){const same=toasts.filter(o=>o.x===x&&Math.abs(o.y0-y)<1&&o.t<LIFE*.8).length;toasts.push({s,c,x,y:y+same*42,y0:y,t:0})}
+
+// ---------- Interfaz (tarjetas) ----------
+function card(html,acts){ov.innerHTML=`<div class="card">${html}</div>`;ov.classList.add('on');
+ ov.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const f=acts[+b.dataset.i];if(f)f()});
+ const m=ov.querySelector('button.main,button.ok');if(m)setTimeout(()=>m.focus(),30)}
+function hide(){ov.classList.remove('on');ov.innerHTML=''}
+const btn=(i,label,cls='',sub='',dis=false)=>`<button data-i="${i}" class="${cls}"${dis?' disabled':''}>${label}${sub?`<small>${sub}</small>`:''}</button>`;
+const tileImg=t=>`<img class="tile" src="assets/t_${t}.png" alt="">`;
+const bustSpan=(ty,c)=>`<span class="${c||''}"><img src="assets/${TY[ty].b}_bust.png" alt="">${TY[ty].n}</span>`;
+function fakeAd(cb){let n=3;card(`<h1>Anuncio</h1><div class="adbox">Espacio de anuncio con recompensa<b id="adn">3</b></div><p class="note">Simulado: en el juego real acá va el anuncio.</p>`,[]);
+ const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);hide();cb()}},window.__fast?10:1000)}
+
+// ---------- Cuartel general: mejoras permanentes con medallas + anuncios simulados ----------
+const HQU=[
+ {k:'res',n:'Reserva',d:'+1 recluta al empezar',max:3,cost:[25,50,90]},
+ {k:'bot',n:'Botiquín',d:'+6 % de salud del pelotón',max:4,cost:[25,50,90,140]},
+ {k:'ent',n:'Entrenamiento',d:'+4 % de fuerza de los soldados',max:4,cost:[30,60,100,150]},
+ {k:'caja',n:'Caja de campaña',d:'+15 monedas al empezar',max:4,cost:[20,40,70,110]},
+ {k:'ing',n:'Ingeniería',d:'Fortificar cuesta 15 % menos',max:3,cost:[30,60,100]}];
+const ADMAX=3,ADMED=20;
+const adsLeft=()=>{const d=new Date().toDateString(),a=store.get('adMed',{d:'',n:0});return ADMAX-(a.d===d?a.n:0)};
+function adUsedToday(){const d=new Date().toDateString(),a=store.get('adMed',{d:'',n:0});store.set('adMed',{d,n:(a.d===d?a.n:0)+1})}
+function addMed(n){MED+=n;store.set('med',MED)}
+function showHQ(back){const L=adsLeft();
+ card(`<h1>Cuartel general</h1><p><img class="med" src="assets/ui_medal.png" alt=""> Medallas: <b>${MED}</b></p><p class="note">Las mejoras son permanentes y valen para todas tus operaciones. Las medallas se ganan al terminar cada operación.</p>
+ <div class="hq">${HQU.map((u,i)=>{const lv=hq(u.k),mx=lv>=u.max,c=u.cost[lv];return btn(i,`<img class="ic" src="assets/ui_${HQIC[u.k]}.png" alt="">${u.n} ${'●'.repeat(lv)}${'○'.repeat(u.max-lv)}`,mx?'maxed':'',mx?`${u.d} · máximo`:`${u.d} · ${c} medallas`,mx||MED<c)}).join('')}</div>
+ <div class="row">${btn(5,`Ver un anuncio: +${ADMED} medallas`,'',L>0?`Simulado · te quedan ${L} hoy`:'Ya viste los de hoy',L<=0)}</div>
+ <div class="row">${btn(6,'Volver','main')}${btn(7,'(prueba) +200 medallas','')}</div>`,
+ [...HQU.map((u,i)=>()=>{const lv=hq(u.k),c=u.cost[lv];if(lv>=u.max||MED<c)return;MED-=c;store.set('med',MED);HQ[u.k]=lv+1;store.set('hq',HQ);showHQ(back)}),
+  ()=>{if(adsLeft()<=0)return;fakeAd(()=>{adUsedToday();addMed(ADMED);showHQ(back)})},
+  ()=>back(),()=>{addMed(200);showHQ(back)}])}
+const starsH=(n,m=3)=>'<span>'+Array.from({length:m},(_,i)=>`<img class="stars" src="assets/ui_star${i<n?'':'_off'}.png" alt="${i<n?'★':'☆'}">`).join('')+'</span>';
+const HQIC={res:'rifles',bot:'wrench',ent:'shield',caja:'coinr',ing:'gate'};
+const TUT=[
+ ['Tu misión',`${'<img class="tile" src="assets/t_salida.png" alt="">'}<p>Una <b>operación</b> son <b>3 vueltas</b> al tablero. Cada vuelta termina asaltando un fuerte robot; el último tiene al jefe <b>Aplanadora</b>.</p><p class="note">Reclutás soldados, juntás mejoras y monedas, y llegás al asalto con el mejor pelotón que puedas.</p>`],
+ ['Los dados',`<div class="row" style="justify-content:center;gap:10px"><img src="assets/d3.png" alt="" style="width:64px"><img src="assets/d5.png" alt="" style="width:64px"></div><p>Cada turno tirás <b>2 dados</b> y <b>elegís uno</b>. El tablero te marca adónde llegarías con cada uno: pensá qué casilla te conviene.</p><p class="note">Si salen dos iguales y usás ese número, tirás de nuevo. Podés volver a tirar por 15 monedas.</p>`],
+ ['Las casillas',`<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${['cuartel','arsenal','taller','minas','emboscada','evento'].map(t=>`<img src="assets/t_${t}.png" alt="" style="width:56px">`).join('')}</div><p><b>Cuartel</b>: garra para reclutar (¡+1 intento si caés justo!). <b>Arsenal</b> y <b>Taller</b>: mejoras para todo el pelotón. <b>Minas</b>: minijuego buscaminas. <b>Emboscada</b>: combate corto con riesgo. <b>Evento</b>: sorpresas buenas y malas.</p>`],
+ ['La garra',`<p>Arrastrá el dedo en la franja de abajo para mover la garra y <b>soltá</b> para que baje. Agarra de 1 a 3 cápsulas.</p><p>Cada cápsula guarda un soldado: <b style="color:#5cc15c">verde</b> básico, <b style="color:#5aa0ff">azul</b> mejor, <b style="color:#ffc531">dorada</b> el mejor. Las <b>granadas</b> sacuden el montón y los <b>robots</b> no dan nada.</p><p class="note">Una bola solo cuenta si la garra la lleva hasta la salida.</p>`],
+ ['El asalto',`<p>Tu pelotón pelea solo. Vos ayudás: <b>tocá el campo</b> para pedir un <b>ataque aéreo</b> (se recarga en 8 s) y usá <b>¡Carga!</b> una vez por asalto.</p><p>Los <b>médicos</b> curan, los <b>granaderos</b> rompen murallas y los vehículos del Taller pelean a tu lado.</p><p class="note">Cuidado con el <b>Robot rival</b>: mejora sus fuertes y te roba monedas si cae donde estás. Ganar operaciones desbloquea soldados y medallas para el Cuartel general.</p>`]];
+function tutorial(done,i=0){const last=i===TUT.length-1,t=TUT[i];
+ card(`<h1>${t[0]}</h1>${t[1]}<p class="note">${i+1} de ${TUT.length}</p><div class="row">${last?btn(0,'¡A jugar!','main'):btn(0,'Siguiente','main')}${last?'':btn(1,'Saltar','')}</div>`,
+ [()=>{if(last){store.set('tut',true);hide();done()}else tutorial(done,i+1)},()=>{store.set('tut',true);hide();done()}])}
+function showIntro(){card(`<img class="logo" src="assets/ui_logo.png" alt="GARRA DE GUERRA"><img class="banner" src="assets/ui_banner.png" alt="">
+ <p class="note">Tirás 2 dados y usás 1. Tres vueltas al tablero; cada vuelta termina asaltando un fuerte. La garra y el asalto son los reales.</p>
+ <h2>Elegí tu general</h2><div class="gens">
+ ${btn(0,`<img src="assets/gen_dinamita.png" alt="">Generala Dinamita`,'','Explosivos más fuertes')}
+ ${btn(1,`<img src="assets/gen_suerte.png" alt="">Coronel Suerte`,'','1 tirada gratis por vuelta')}
+ ${btn(2,`<img src="assets/gen_tuercas.png" alt="">Mayor Tuercas`,'','Empieza con jeep')}</div>
+ <h2>Soldados desbloqueados: ${unlocked().length} de 9</h2><div class="got">${UNLOCKS.map(u=>{const on=unlocked().includes(u[0]);return on?bustSpan(u[0],CAPS.dorada.includes(u[0])?'dorada':CAPS.azul.includes(u[0])?'azul':'verde'):`<span style="opacity:.45"><img src="assets/${TY[u[0]].b}_bust.png" alt="" style="filter:grayscale(1) brightness(.4)">${OPS>=u[1]?'':'en '+(u[1]-OPS)+' op.'}</span>`}).join('')}</div>
+ <p class="note">Operaciones jugadas: ${OPS}. Cada operación que terminás desbloquea soldados mejores.</p>
+ <div class="row">${btn(4,'Cuartel general','',`${MED} medallas · mejoras permanentes`)}</div>
+ <div class="row">${btn(5,'Cómo se juega','')}</div>
+ <div class="row">${btn(3,ALLUNL?'Volver al progreso normal':'Desbloquear todo (para probar)','')}</div>`,
+ [()=>begin('dinamita'),()=>begin('suerte'),()=>begin('tuercas'),()=>{ALLUNL=!ALLUNL;store.set('all',ALLUNL);showIntro()},()=>showHQ(showIntro),()=>tutorial(showIntro)])}
+function begin(g){newGame(g);hide();toast('¡Vuelta 1! · '+ZNAME[S.zone],'#ffc531');if(!store.get('tut',false)&&!window.__fast)later(900,()=>tutorial(()=>{}))}
+
+// ---------- Dados ----------
+function nDice(){return 2}
+const freeRe=()=>S.gen==='suerte'&&S.luckRe;
+function roll(){if(S.st!=='roll')return;S.dice=[];for(let i=0;i<nDice();i++)S.dice.push(ri(1,6));S.rollT=0;S.st='pick';S.stats.turns++;S.sumUsed=false;S.extra=false}
+function reroll(paid){if(S.st!=='pick')return;if(paid){if(freeRe())S.luckRe=false;else{if(S.coins<15)return;S.coins-=15}}else S.adReroll=false;S.st='roll';S.stats.turns--;roll()}
+function pass(from,steps){const out=[];for(let s=1;s<=steps;s++)out.push((from+s)%16);return out}
+function destInfo(v){const route=pass(S.pos,v),dest=route[route.length-1],t=S.tiles[dest].t;
+ const via=[];for(const p of route.slice(0,-1)){const tt=S.tiles[p].t;if(tt==='cuartel'&&!via.includes('Cuartel'))via.push('Cuartel');if(tt==='salida')via.push('Salida')}
+ return{dest,t,via}}
+function choose(i){if(S.st!=='pick'||S.rollT<1)return;const v=i==='sum'?S.dice[0]+S.dice[1]:S.dice[i];if(i==='sum'){S.mandoDice--;S.sumUsed=true}else S.extra=S.dice.filter(d=>d===S.dice[i]).length>=2;
+ S.st='move';S.hop={route:pass(S.pos,v),i:0,t:0}}
+
+// ---------- Movimiento ----------
+function stepDone(p){S.pos=p;const t=S.tiles[p].t;
+ const last=S.hop.i===S.hop.route.length-1;
+ if(t==='salida'){S.coins+=20;toast('+20 monedas','#ffc531');S.hop.pause=true;later(700,()=>assault(()=>{S.hop.pause=false;advance()}));return}
+ if(t==='cuartel'&&!last){S.hop.pause=true;later(500,()=>claw(S.tiles[p].lv,()=>{S.hop.pause=false;advance()}));return}
+ advance()}
+function advance(){S.hop.i++;S.hop.t=0;if(S.hop.i>=S.hop.route.length){S.hop=null;S.st='land';later(550,()=>resolve(S.pos))}}
+function endTurn(){if(S.st==='over')return;patrolMove(()=>{if(S.st==='over')return;if(S.skip>0){S.skip--;S.extra=false;toast('Turno perdido','#ff8a7a');return endTurn()}if(S.extra){S.extra=false;toast('¡Turno extra!','#9fd8ff');S.st='roll'}else S.st='roll'})}
+
+// ---------- Casillas ----------
+function resolve(p){S.st='tile';const T=S.tiles[p],t=T.t,lv=T.lv,done=()=>{hide();endTurn()};
+ if(S.mines&&S.mines.includes(p)&&t!=='minas'){S.mines=S.mines.filter(x=>x!==p);return mineHit('Mina enemiga',done)}
+ if(S.patrol.pos===p&&t!=='salida'){const n=rivDown(1);S.coins+=20;S.patrol.flash=1;toast(n?'¡Golpeaste al rival! Pierde una mejora · +20 monedas':'¡Sorprendiste al rival! +20 monedas','#9fd8ff')}
+ switch(t){
+ case'salida':return done();
+ case'cuartel':return claw(lv,done,true);
+ case'suministros':{let c=lv===1?ri(15,30):lv===2?ri(35,45):60;if(has('sumx2'))c*=2;S.coins+=c;
+  return card(`${tileImg(t)}<h1>Suministros</h1><p>Encontraste <b>${c} monedas</b>.</p>`+`<div class="row">${btn(0,'Seguir','ok')}</div>`,[()=>Math.random()<.45?autoEvent('suministros',pickAuto('camino'),done):done()])}
+ case'arsenal':{const pool=shuffle(Object.keys(TAGN)).slice(0,3),inc=[0,.2,.3,.4][lv];
+  return card(`${tileImg(t)}<h1>Arsenal</h1><p>Elegí una mejora para todo el operativo:</p><div class="col">${pool.map((g,i)=>btn(i,`${TAGN[g]} +${Math.round(inc*100)} %`,'',`${tagCount(g)} soldado(s) con esta etiqueta`)).join('')}</div>`,
+   pool.map(g=>()=>{S.up[g]+=inc;toast(`${TAGN[g]} +${Math.round(inc*100)} %`,'#ffc531');done()}))}
+ case'taller':{const ks=Object.keys(VEH);return card(`${tileImg(t)}<h1>Taller</h1><p>Elegí un vehículo${S.veh?` (reemplaza al ${VEH[S.veh].n.toLowerCase()})`:''}:</p><div class="col">${ks.map((v,i)=>btn(i,`${VEH[v].n} · +${VEH[v].p} fuerza`,'',VEH[v].d)).join('')}${btn(3,'No cambiar')}</div>`,
+   [...ks.map(v=>()=>{S.veh=v;done()}),done])}
+ case'paracaidistas':return autoEvent('paracaidistas',pickAuto('cielo'),done);
+ case'minas':{if(lv>=2)return card(`${tileImg(t)}<h1>Campo minado</h1><p>Lo fortificaste: las minas están desactivadas.</p><div class="row">${btn(0,'Seguir','ok')}</div>`,[done]);return mineHit('Campo minado',done,lv)}
+ case'emboscada':return ambush(done);
+ case'evento':return event(done);
+ case'mando':{const pool=shuffle(PERKS.filter(x=>!has(x.id)||x.id==='dado')).slice(0,3);
+  return card(`${tileImg(t)}<h1>Puesto de mando</h1><p>Elegí una ventaja para el resto de la operación:</p><div class="col">${pool.map((x,i)=>btn(i,x.n,'',x.d)).join('')}</div>`,
+   pool.map(x=>()=>{if(x.id==='dado')S.mandoDice++;else S.perks.push(x.id);done()}))}
+ }}
+const tagCount=g=>S.squad.filter(s=>TY[s.ty].tags.includes(g)).length;
+const PERKS=[{id:'dado',n:'Dado de mando',d:'Una vez, sumás los dos dados'},{id:'garra',n:'Garra extra',d:'+1 intento en cada Cuartel'},{id:'sumx2',n:'Intendencia',d:'Suministros dan el doble'},
+ {id:'detector',n:'Detector de minas',d:'Las minas no te afectan'},{id:'aereo',n:'Apoyo aéreo',d:'+15 % de fuerza en los asaltos'},{id:'recluta',n:'Oficina de reclutamiento',d:'+1 soldado cada vez que pasás la Salida'}];
+function mineHit(name,done,lv){
+ if(has('detector'))return card(`${tileImg('minas')}<h1>${name}</h1><p>El detector marcó las minas. Pasás sin problemas.</p><div class="row">${btn(0,'Seguir','ok')}</div>`,[done]);
+ card(`${tileImg('minas')}<h1>${name}</h1><p>Hay que desminar el camino. <b>Destapá todas las casillas sin mina</b>: los números dicen cuántas minas hay alrededor. Si pisás una, perdés un soldado.</p>${S.squad.some(s=>s.ty==='zapador')?'<p class="note">Tu Zapador te salva de la primera mina que pises.</p>':''}<div class="row">${btn(0,'¡A desminar!','main')}</div>`,[()=>miniMines(done)])}
+// ---------- Minijuego: buscaminas ----------
+function miniMines(done){
+ const C=7,R=8,M=9,N=C*R;let cells,started=false,over=false,flagMode=false,safeLeft=N-M,zap=S.squad.some(s=>s.ty==='zapador'),usedZap=false;
+ cells=Array.from({length:N},()=>({m:false,o:false,f:false,n:0}));
+ const nb=i=>{const x=i%C,y=Math.floor(i/C),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&X<C&&Y>=0&&Y<R)r.push(Y*C+X)}return r};
+ const place=first=>{const bad=new Set([first,...nb(first)]);const pool=shuffle([...Array(N).keys()].filter(i=>!bad.has(i)));pool.slice(0,M).forEach(i=>cells[i].m=true);cells.forEach((c,i)=>c.n=nb(i).filter(j=>cells[j].m).length);started=true};
+ const COL=['','#2f6fd6','#2f8f3a','#d63b3b','#6b2fd6','#a8561f','#1b9aa6','#222','#777'];
+ const render=(msg)=>{const fl=cells.filter(c=>c.f).length;
+  card(`<h1>Campo minado</h1><p class="note">Minas: <b>${M-fl}</b> sin marcar · mantené apretado para poner bandera</p>
+  <div class="ms" style="grid-template-columns:repeat(${C},1fr)">${cells.map((c,i)=>`<button data-c="${i}" class="${c.o?'o':''} ${c.o&&c.m?'bomb':''}" ${over?'disabled':''} style="color:${COL[c.n]||'#222'}">${c.o?(c.m?'✸':c.n||''):c.f?'⚑':''}</button>`).join('')}</div>
+  ${over?'':`<div class="row"><button data-mode="1" class="${flagMode?'':'ok'}">Cavar</button><button data-mode="2" class="${flagMode?'ok':''}">Bandera</button></div>`}${msg?`<p><b>${msg}</b></p>`:''}${over?`<div class="row">${btn(0,'Seguir','ok')}</div>`:''}`,[done]);
+  ov.querySelectorAll('.ms button').forEach(b=>{const i=+b.dataset.c;let tm=null,long=false;
+   b.onpointerdown=()=>{long=false;tm=setTimeout(()=>{long=true;flag(i)},380)};b.onpointerup=b.onpointerleave=()=>clearTimeout(tm);
+   b.onclick=()=>{if(long){long=false;return}flagMode?flag(i):dig(i)}});
+  ov.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{flagMode=b.dataset.mode==='2';render()})};
+ const flag=i=>{if(over||cells[i].o)return;cells[i].f=!cells[i].f;render()};
+ const flood=i=>{const st=[i];while(st.length){const k=st.pop(),c=cells[k];if(c.o||c.f)continue;c.o=true;if(!c.m)safeLeft--;if(!c.n)nb(k).forEach(j=>{if(!cells[j].o)st.push(j)})}};
+ const dig=i=>{if(over||cells[i].o||cells[i].f)return;if(!started)place(i);const c=cells[i];
+  if(c.m){if(zap&&!usedZap){usedZap=true;c.f=true;toast('¡El Zapador desarmó la mina!','#9fd8ff');return render('¡Tu Zapador te salvó de una mina!')}
+   over=true;cells.forEach(x=>{if(x.m)x.o=true});const l=loseSoldier();return render(`¡BUM! ${l?`Tu ${TY[l.ty].n} queda fuera de combate.`:'Por suerte no había nadie.'}`)}
+  flood(i);if(safeLeft<=0){over=true;cells.forEach(x=>{if(x.m){x.o=false;x.f=true}});return reward()}
+  render()};
+ const reward=()=>{card(`${tileImg('minas')}<h1>¡Camino despejado!</h1><p>Recuperaste material de las minas. <b>Elegí tu recompensa:</b></p><div class="col">${btn(0,'40 monedas','','Recursos para fortificar y reintentar')}${btn(1,'Soldado raro','','Una cápsula azul asegurada')}${btn(2,'Mejora de tropa','','+10 % a una etiqueta al azar')}</div>`,[()=>{S.coins+=40;toast('+40 monedas','#ffc531');done()},()=>{const t=pc('azul');addSoldier(t);toast(`Se une un ${TY[t].n}`,'#9fd8ff');done()},()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.1;toast(`${TAGN[g]} +10 %`,'#ffc531');done()}])};
+ window.__mines={reward,cells:()=>cells,dig,flag,get over(){return over},get safeLeft(){return safeLeft},C,R};
+ render()}
+function ambush(done){const lap=S.lap,P=power();
+ card(`${tileImg('emboscada')}<h1>¡Emboscada!</h1><p>Robots salen de las dunas: <b>pelea corta</b>. Podés usar ataque aéreo y la carga.</p>${rivNote(1)}<p class="note">Si ganás: +30 monedas, un prisionero se une y el rival pierde una mejora. Si perdés: algunos caídos.</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{
+  const buff=clamp(power(0,1)/RAWP(),1,1.25+.04*hq('ent'));
+  subOpen('fa',{type:'asalto',zone:S.zone,amb:lap,veh:S.veh,hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,2,3.5,5][lap]*rivMods(1).e,wmul:[0,4.5,6,9][lap]*rivMods(1).w,imul:[0,.5,.4,.3][lap],canRevive:false},m=>{
+   S.hpm=1;const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.4).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
+   const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
+   if(m.win){S.coins+=30;rivDown(1);const c=capsule();addSoldier(c.ty);card(`${tileImg('emboscada')}<h1>¡Emboscada rechazada!</h1><p>+30 monedas y un prisionero se une:</p><div class="got">${bustSpan(c.ty,c.c)}</div>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])}
+   else card(`${tileImg('emboscada')}<h1>Emboscada</h1><p>Los robots escaparon.</p>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])})}])}
+const EVENTS=[
+ {n:'Camión abandonado',d:'Un camión volcado en la ruta. Puede tener provisiones… o una trampa.',o:[['Revisarlo','50 %: +45 monedas · 50 %: perdés 1 soldado',()=>Math.random()<.5?(S.coins+=45,'¡Provisiones! +45 monedas'):((s=>s?`¡Trampa! Tu ${TY[s.ty].n} queda fuera de combate`:'¡Trampa! Pero no había nadie')(loseSoldier()))],['Seguir de largo','Nada pasa',()=>'Seguís viaje.']]},
+ {n:'Robot desertor',d:'Un robot de hojalata quiere cambiar de bando.',o:[['Contratarlo (25 monedas)','Se une un Zapador',()=>S.coins>=25?(S.coins-=25,addSoldier('zapador'),'Se une un Zapador'):'No te alcanzan las monedas'],['Desarmarlo','+15 monedas en chatarra',()=>(S.coins+=15,'+15 monedas')]]},
+ {n:'Apuesta del sargento',d:'El sargento apuesta a que no le ganás a los dados.',o:[['Apostar 20','50 %: ganás 50 · 50 %: perdés 20',()=>S.coins<20?'No te alcanzan las monedas':Math.random()<.5?(S.coins+=30,'¡Ganaste! +30 netas'):(S.coins-=20,'Perdiste 20 monedas')],['No apostar','',()=>'El sargento se ríe.']]},
+ {n:'Cajón de cápsulas',d:'Un cajón con una cápsula azul sellada.',o:[['Comprarlo (35 monedas)','Soldado raro seguro',()=>S.coins>=35?(S.coins-=35,(t=>(addSoldier(t),`Se une un ${TY[t].n}`))(pc('azul'))):'No te alcanzan las monedas'],['Dejarlo','',()=>'Seguís.']]},
+ {n:'Atajo por las dunas',d:'Un atajo que adelanta 3 casillas, pero es zona de robots.',o:[['Tomar el atajo','Avanzás 3 · 35 %: perdés 1 soldado',()=>{const hurt=Math.random()<.35;const s=hurt?loseSoldier():null;S.shortcut=3;return hurt&&s?`Avanzás, pero tu ${TY[s.ty].n} queda fuera de combate`:'¡Atajo despejado!'}],['Ir por el camino','',()=>'Sin riesgos.']]}];
+// ---------- Sucesos automáticos (ventajas y desventajas) ----------
+const hurtMsg=()=>{const l=loseSoldier();return l?`Tu ${TY[l.ty].n} queda fuera de combate.`:'Por suerte no había nadie.'};
+const AUTO=[
+ {n:'Tormenta de arena',pos:false,p:['camino','evento','cielo'],d:'Una tormenta golpea al pelotón. <b>La salud de los soldados baja 25 %</b> en el próximo combate.',f:()=>{S.hpm=clamp(S.hpm*.75,.5,1.5)}},
+ {n:'Alimentos en una granja',pos:true,p:['camino','evento'],d:'Los soldados encuentran comida y descansan. <b>¡Ganás un turno extra!</b>',f:()=>{S.extra=true}},
+ {n:'Comida en mal estado',pos:false,p:['camino','evento'],d:'Varios se enferman. <b>Perdés tu próximo turno</b> mientras se recuperan.',f:()=>{S.skip++}},
+ {n:'Deserción',pos:false,p:['camino','evento'],d:'En plena noche, un soldado se asusta y huye.',f:()=>{const l=loseSoldier();return l?`Se va tu <b>${TY[l.ty].n}</b>.`:'Por suerte no había nadie.'}},
+ {n:'Campamento tranquilo',pos:true,p:['camino','evento'],d:'Una noche de descanso. <b>La salud sube 25 %</b> en el próximo combate.',f:()=>{S.hpm=clamp(S.hpm*1.25,.5,1.5)}},
+ {n:'Caja de armas',pos:true,p:['camino','evento'],d:'Encontraron armas en buen estado.',f:()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.15;return `<b>${TAGN[g]} +15 %</b> para toda la operación.`}},
+ {n:'Saqueadores',pos:false,p:['camino','evento'],d:'Bandidos te roban parte de las provisiones.',f:()=>{const l=Math.max(10,Math.round(S.coins*.25));const r=Math.min(S.coins,l);S.coins-=r;return `Perdés <b>${r} monedas</b>.`}},
+ {n:'Mapa del tesoro',pos:true,p:['evento'],d:'Un mapa viejo lleva a un baúl enterrado.',f:()=>{S.coins+=50;return 'Ganás <b>50 monedas</b>.'}},
+ {n:'Médico de campaña',pos:true,p:['evento'],d:'Un médico vuelve a poner en pie a todos.',f:()=>{S.hpm=Math.max(S.hpm,1);return '<b>Se curan los efectos negativos</b> de salud.'}},
+ {n:'Escuadrón del rival',pos:false,p:['camino','evento'],d:'¡Una patrulla robot te sorprende! <b>Hay que pelear.</b>',f:null,fight:true},
+ {n:'Sabotaje al rival',pos:true,p:['camino','evento','cielo'],d:'Tus soldados sabotean el taller del robot rival.',f:()=>{const n=rivDown(2);return n?`El rival pierde <b>${n} mejora${n>1?'s':''}</b>.`:'El rival no tenía mejoras, pero escapa asustado.'}},
+ {n:'Espía robot',pos:false,p:['camino','evento'],d:'Un espía de hojalata roba planos y se los lleva al rival.',f:()=>{const k=rivUp();return k?`El rival gana <b>${RUP[k]} +1</b>.`:'El rival ya está al máximo.'}},
+ {n:'Prisioneros liberados',pos:true,p:['evento'],d:'Liberás a un grupo de prisioneros.',f:()=>{const c=capsule();addSoldier(c.ty);return `Se une un <b>${TY[c.ty].n}</b>.`}},
+ {n:'Refuerzos en paracaídas',pos:true,p:['cielo'],d:'Un avión amigo suelta refuerzos.',f:()=>{const t=Math.random()<.3?pc('azul'):pc('verde');addSoldier(t);return `Se une un <b>${TY[t].n}</b>.`}},
+ {n:'Lluvia de suministros',pos:true,p:['cielo'],d:'Cajas caen del cielo cerca del pelotón.',f:()=>{S.coins+=40;return 'Ganás <b>40 monedas</b>.'}},
+ {n:'Bombardeo enemigo',pos:false,p:['cielo'],d:'Aviones robot bombardean la zona. <b>La salud baja 25 %</b> en el próximo combate.',f:()=>{S.hpm=clamp(S.hpm*.75,.5,1.5)}},
+ {n:'Avión de reconocimiento',pos:true,p:['cielo','evento'],d:'Mapean el terreno enemigo. <b>La próxima fortificación es gratis.</b>',f:()=>{S.freeFort=true}},
+ {n:'Viento a favor',pos:true,p:['cielo'],d:'Los aviones despejan el camino. <b>¡Ganás un turno extra!</b>',f:()=>{S.extra=true}}
+];
+function pickAuto(pool){const l=AUTO.filter(a=>a.p.includes(pool));return pick(l)}
+function autoEvent(tile,a,done){
+ const col=a.pos?'#3f5220':'#a8322e';
+ if(a.fight)return card(`${tileImg(tile)}<h1 style="color:${col}">${a.n}</h1><p>${a.d}</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{hide();ambush(done)}]);
+ const r=a.f();
+ card(`${tileImg(tile)}<h1 style="color:${col}">${a.n}</h1><p>${a.d}</p>${r?`<p>${r}</p>`:''}<p class="note">${a.pos?'Ventaja':'Desventaja'}</p><div class="row">${btn(0,'Seguir','ok')}</div>`,[done])}
+function event(done){if(Math.random()<.55)return autoEvent('evento',pickAuto('evento'),done);const e=pick(EVENTS);card(`${tileImg('evento')}<h1>${e.n}</h1><p>${e.d}</p><div class="col">${e.o.map((o,i)=>btn(i,o[0],'',o[1])).join('')}</div>`,
+ e.o.map(o=>()=>{const r=o[2]();card(`${tileImg('evento')}<h1>${e.n}</h1><p><b>${r}</b></p><div class="row">${btn(0,'Seguir','ok')}</div>`,[()=>{hide();if(S.shortcut){const n=S.shortcut;S.shortcut=0;S.st='move';S.hop={route:pass(S.pos,n),i:0,t:0}}else done()}])}))}
+function bars(P,F){const m=Math.max(P,F)*1.1;return`<div class="bars">Tu ejército: ${P}<div class="bar"><i style="width:${P/m*100}%;background:#556b2f"></i></div>Enemigo: ${F}<div class="bar"><i style="width:${F/m*100}%;background:#e5484d"></i></div></div>`}
+const winP=(P,F)=>clamp(1/(1+Math.exp(-(P-F)/(F*.15))),.03,.97);
+
+function busy(msg,tile){card(`${tile?tileImg(tile):''}<h1>${msg}</h1><p class="note">&nbsp;</p><div class="row"><button disabled>…</button></div>`,[])}
+// ---------- Subjuegos reales (garra y asalto en iframes) ----------
+const SUB={fg:{ready:false,q:null,cb:null},fa:{ready:false,q:null,cb:null}};
+addEventListener('message',e=>{const m=e.data;if(!m||!m.type)return;
+ if(m.type==='garraReady'){SUB.fg.ready=true;if(SUB.fg.q){subSend('fg',SUB.fg.q);SUB.fg.q=null}}
+ else if(m.type==='asaltoReady'){SUB.fa.ready=true;if(SUB.fa.q){subSend('fa',SUB.fa.q);SUB.fa.q=null}}
+ else if(m.type==='garraDone'||m.type==='asaltoDone'){const id=m.type==='garraDone'?'fg':'fa',f=SUB[id].cb;SUB[id].cb=null;$('#'+id).classList.remove('on');if(f)f(m)}});
+function subSend(id,msg){$('#'+id).contentWindow.postMessage(msg,'*')}
+function placeFa(){const f=$('#fa'),vw=innerWidth,vh=innerHeight;if(vh>vw){f.style.width=vh+'px';f.style.height=vw+'px';f.style.transform='translate(-50%,-50%) rotate(90deg)'}else{f.style.width=vw+'px';f.style.height=vh+'px';f.style.transform='translate(-50%,-50%)'}}
+addEventListener('resize',placeFa);
+function subOpen(id,msg,cb){SUB[id].cb=cb;hide();if(id==='fa')placeFa();$('#'+id).classList.add('on');if(SUB[id].ready)subSend(id,msg);else SUB[id].q=msg}
+// ---------- Garra ----------
+function claw(lv,done,exact){const tries=(lv>=2?2:1)+(has('garra')?1:0)+(exact?1:0);S.stats.claw++;
+ card(`${tileImg('cuartel')}<h1>Cuartel</h1><p>Garra de reclutamiento · <b>${tries}</b> intentos${exact?' <b style="color:#3f5220">(¡caíste justo: +1!)</b>':''}</p><p class="note">Arrastrá el dedo en la franja de abajo para mover la garra y soltá para que baje.</p><div class="row">${btn(0,'¡A la garra!','main')}</div>`,
+  [()=>subOpen('fg',{type:'garra',tries,visit:S.stats.claw,unl:unlocked()},m=>{
+    for(const t of m.got)addSoldier(t);S.coins+=m.coins||0;
+    toast(m.got.length?`Garra: +${m.got.length} soldado${m.got.length>1?'s':''}`:'La garra no sacó nada','#9fd8ff');done()})])}
+
+// ---------- Asalto ----------
+const RAWP=()=>S.squad.reduce((a,s)=>a+TY[s.ty].p*RANKM[s.r],0)||1;
+function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=S.stats.ap||[]).push(P);
+ if(has('recluta')){const c=capsule();addSoldier(c.ty);toast(`Reclutamiento: +1 ${TY[c.ty].n}`,'#9fd8ff')}
+ const fight=()=>{const P2=power(lap===3),buff=clamp(power(lap===3,1)/RAWP(),1,1.25+.04*hq('ent'));
+  subOpen('fa',{type:'asalto',zone:S.zone,fort:lap-1,veh:S.veh,squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.4,1.15,1.22][lap]*rivMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.2,1.1,1.15][lap]*rivMods().w,imul:[0,.85,.95,.9][lap],garr:[0,3,2,2][lap]+rivMods().g,canRevive:S.adRevive},m=>{
+   S.hpm=1;if(m.revived&&S.adRevive)S.adRevive=false;
+   const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.5).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
+   if(!m.win){S.st='over';return finish(false)}
+   const coins=20+lap*15+m.stars*5;S.coins+=coins;const rd=rivDown(2);
+   const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
+   if(lap===3){S.st='over';return finish(true)}
+   card(`<h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
+    [()=>{const t=pc('dorada');addSoldier(t);next()},()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.2;toast(`${TAGN[g]} +20 %`,'#ffc531');next()},()=>{S.freeFort=true;next()}]);
+   const next=()=>{hide();S.lap++;S.adReroll=true;S.luckRe=true;escalate();toast(`¡Vuelta ${S.lap}!`,'#ffc531');cont()}})};
+ card(`<h1>${FORTN[lap]}</h1><p>Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.</p>${bars(P,F)}${rivNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
+function finish(win){const medals=(win?3:S.lap-1)*10+S.squad.length+Math.floor(S.coins/10);S.medals=medals;
+ const before=unlocked();OPS++;store.set('ops',OPS);const nuevos=unlocked().filter(t=>!before.includes(t));addMed(medals);
+ const show=doubled=>card(`<h1>${win?'¡Operación cumplida!':'Operación terminada'}</h1><p>${win?'Conquistaste los tres fuertes.':`Llegaste a la vuelta ${S.lap}.`}</p><p>Medallas ganadas: <b>${medals*(doubled?2:1)}</b>${doubled?' (duplicadas)':''} · Total: <b>${MED}</b></p><p class="note">Soldados: ${S.squad.length} · Turnos: ${S.stats.turns}</p>${nuevos.length?`<h2>¡Soldado nuevo desbloqueado!</h2><div class="got">${nuevos.map(t=>bustSpan(t,CAPS.dorada.includes(t)?'dorada':CAPS.azul.includes(t)?'azul':'verde')).join('')}</div><p class="note">Ya puede aparecer en la garra y en el tablero.</p>`:''}<div class="row">${doubled?'':btn(0,'Duplicar medallas','','viendo un anuncio (simulado)')}${btn(1,'Cuartel general','','Gastá tus medallas')}${btn(2,'Nueva operación','main')}</div>`,
+  [()=>fakeAd(()=>{addMed(medals);show(true)}),()=>showHQ(()=>show(doubled)),showIntro]);
+ show(false)}
+
+// ---------- Escalada: patrulla y minas nuevas ----------
+function escalate(){if(S.lap===2)toast('El robot rival acelera el paso','#ff8a7a');
+ if(S.lap===3){const cand=S.tiles.map((x,i)=>i).filter(i=>['suministros','evento'].includes(S.tiles[i].t)&&i!==S.pos);S.mines=shuffle(cand).slice(0,2);toast('¡El enemigo sembró minas nuevas!','#ff8a7a')}}
+// ---------- Robot rival: recorre el tablero y mejora a los robots de los fuertes ----------
+const RUP={a:'Potencia',b:'Blindaje',g:'Guarnición'},RMAX={a:6,b:6,g:4},RCOL={a:'#ff9a5a',b:'#9fd8ff',g:'#ffe27a'};
+const rivTot=()=>S.patrol.up.a+S.patrol.up.b+S.patrol.up.g;
+function rivUp(k){const u=S.patrol.up;if(!k||u[k]>=RMAX[k]){const o=Object.keys(u).filter(x=>u[x]<RMAX[x]);if(!o.length)return null;if(!k||u[k]>=RMAX[k])k=pick(o)}u[k]++;return k}
+function rivDown(n){let c=0;for(let i=0;i<n;i++){const o=Object.keys(S.patrol.up).filter(x=>S.patrol.up[x]>0);if(!o.length)break;S.patrol.up[pick(o)]--;c++}return c}
+function rivMods(half){const u=S.patrol.up,h=half?.5:1;return{e:1+.03*u.a*h,w:1+.04*u.b*h,g:half?0:Math.floor(u.g/2)}}
+function rivNote(half){const u=S.patrol.up;if(!rivTot())return'<p class="note">Robot rival: sin mejoras todavía.</p>';const m=rivMods(half);return`<p class="note">Robot rival (nivel ${rivTot()}): robots +${Math.round((m.e-1)*100)} % de fuerza, murallas +${Math.round((m.w-1)*100)} %${m.g?`, +${m.g} en la guarnición`:''}.</p>`}
+function rivLand(p){const T=S.tiles[p],t=T.t,P=S.patrol;if(t==='salida')return;
+ if(TILES[t].up&&T.lv>1){toast('Tu fortificación frenó al rival','#9fd8ff');P.flash=1;return}
+ let k=null,down=0;
+ if(t==='arsenal')k=rivUp('a');else if(t==='cuartel'||t==='paracaidistas')k=rivUp('g');else if(t==='taller')k=rivUp('b');else if(t==='mando')k=rivUp();
+ else if((t==='suministros'&&Math.random()<.45)||(t==='evento'&&Math.random()<.5))k=rivUp();
+ else if(t==='minas')down=rivDown(1);
+ if(k){toast(`Robot rival: ${RUP[k]} +1`,RCOL[k]);P.flash=1}
+ else if(down){toast('¡El rival pisó una mina y pierde una mejora!','#9fd8ff');P.flash=1}}
+function patrolMove(cb){const n=ri(1,S.lap>=2?6:5);toast(`Robot rival avanza ${n}`,'#ff8a7a',W/2,372);S.patrol.hop={route:pass(S.patrol.pos,n),i:0,t:0,cb}}
+function patrolStep(p,last){S.patrol.pos=p;if(!last)return;
+ if(p===S.pos){const loss=Math.max(8,Math.round(S.coins*.2));const real=Math.min(loss,S.coins);S.coins-=real;toast(`¡El rival te robó ${real} monedas!`,'#ff8a7a');S.patrol.flash=1}
+ rivLand(p)}
+
+// ---------- Fortificar ----------
+let fortMode=false;
+function tryFort(p){const T=S.tiles[p],D=TILES[T.t];if(!D.up)return toast('Esta casilla no se puede fortificar','#ccc');const max=D.max||3;if(T.lv>=max)return toast('Ya está al máximo','#ccc');
+ const c=S.freeFort?0:Math.round(COST[T.lv+1]*(1-.15*hq('ing')));if(S.coins<c)return toast(`Necesitás ${c} monedas`,'#ff8a7a');
+ card(`${tileImg(T.t)}<h1>${D.n}</h1><p>Nivel ${T.lv} → <b>${T.lv+1}</b>: ${D.lv[T.lv]}</p><div class="row">${btn(0,c?`Fortificar (${c} monedas)`:'Fortificar gratis','main')}${btn(1,'Cancelar')}</div>`,
+  [()=>{S.coins-=c;if(!c)S.freeFort=false;T.lv++;hide();fortMode=false;toast(`${D.n} nivel ${T.lv}`,'#ffc531')},()=>{hide()}])}
+
+// ---------- Entrada ----------
+const BTN={roll:{x:110,y:1150,w:500,h:110},reroll:{x:40,y:1170,w:300,h:84},ad:{x:380,y:1170,w:300,h:84},fort:{x:470,y:150,w:210,h:64},sum:{x:200,y:1080,w:320,h:60}};
+let diceBox=[];
+const inside=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
+function toL(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+function tileAt(p){let best=-1,bd=1e9;PATH.forEach(([i,j],idx)=>{const q=iso(i,j),dx=Math.abs(p.x-q.x)/(TW/2),dy=Math.abs(p.y-q.y)/(TH/2);if(dx+dy<1.15&&dx+dy<bd){bd=dx+dy;best=idx}});return best}
+cv.addEventListener('pointerdown',e=>{if(!S||ov.classList.contains('on'))return;const p=toL(e);
+ if(inside(p,BTN.fort)&&['roll','pick'].includes(S.st)){fortMode=!fortMode;return}
+ if(fortMode){const t=tileAt(p);if(t>=0)tryFort(t);else fortMode=false;return}
+ if(S.st==='roll'&&inside(p,BTN.roll))return roll();
+ if(S.st==='pick'&&S.rollT>=1){for(const d of diceBox)if(inside(p,d))return choose(d.i);
+  if(S.mandoDice>0&&S.dice.length>=2&&inside(p,BTN.sum))return choose('sum');
+  if(inside(p,BTN.reroll)&&(S.coins>=15||freeRe()))return reroll(true);if(inside(p,BTN.ad)&&S.adReroll)return fakeAd(()=>reroll(false))}
+ const t=tileAt(p);if(t>=0){const T=S.tiles[t],D=TILES[T.t];toast(`${D.n}${D.up?' · nivel '+T.lv:''}: ${D.d}`,'#fff',W/2,1000)}});
+addEventListener('keydown',e=>{if(!S||ov.classList.contains('on'))return;if(e.code==='Space'&&S.st==='roll')roll();if(S.st==='pick'){const n=+e.key;if(n>=1&&n<=S.dice.length)choose(n-1)}});
+
+// ---------- Dibujo ----------
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function txt(s,x,y,size,col,align='center',font=FONT,w=800,outline=null){ctx.font=`${w} ${size}px ${font}`;ctx.textAlign=align;ctx.textBaseline='middle';if(outline){ctx.lineWidth=size*.18;ctx.strokeStyle=outline;ctx.lineJoin='round';ctx.strokeText(s,x,y)}ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function tokenPos(h,pos){if(!h||h.pause&&!h)return null;const from=h.i===0?(h.route[0]+15)%16:h.route[h.i-1],to=h.route[h.i];const a=iso(...PATH[from]),b=iso(...PATH[to]),t=clamp(h.t,0,1);return{x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t)-Math.sin(Math.PI*t)*34,d:lerp(PATH[from][0]+PATH[from][1],PATH[to][0]+PATH[to][1],t)}}
+function draw(now){
+ ctx.setTransform(k,0,0,k,0,0);ctx.fillStyle='#1d2414';ctx.fillRect(0,0,W,H);if(!artReady||!S)return;const t=now/1000;
+ // fondo
+ const zn=S?S.zone:'desert';if(zn!=='desert'){zoneImg(zn);const zs=ZIM[zn+'_sky'];if(zs&&zs.naturalWidth)ctx.drawImage(zs,0,0,W,300);else{ctx.fillStyle=ZBASE[zn];ctx.fillRect(0,0,W,300)}}else ctx.drawImage(IM.sc_sky,0,0,W,300);if(window.__sandZ!==zn){const sc=zn==='desert'?IM.sc_sand:ZIM[zn+'_sand'],m=zn==='desert'?14:0;if(sc&&sc.naturalWidth&&sc.complete){const c=document.createElement('canvas');c.width=c.height=sc.naturalWidth-2*m;c.getContext('2d').drawImage(sc,-m,-m);window.__sandC=c;window.__sandZ=zn}}if(!window.__sandC){const c0=document.createElement('canvas');c0.width=c0.height=1;window.__sandC=c0}ctx.fillStyle=ctx.createPattern(window.__sandC,'repeat');ctx.fillRect(0,230,W,800);ctx.fillStyle='rgba(30,25,10,.16)';ctx.fillRect(0,230,W,800);
+ // destinos de los dados
+ const dests={};if(S.st==='pick'&&S.rollT>=1){S.dice.forEach((v,i)=>{const d=destInfo(v).dest;(dests[d]=dests[d]||[]).push(v)});if(S.mandoDice>0&&S.dice.length>=2){const v=S.dice[0]+S.dice[1];const d=destInfo(v).dest;(dests[d]=dests[d]||[]).push('Σ'+v)}}
+ // casillas y fichas ordenadas por profundidad
+ const items=PATH.map(([i,j],idx)=>({d:i+j,f:()=>drawTile(idx,dests[idx],t)}));
+ const me=tokenPos(S.hop)||{...iso(...PATH[S.pos]),d:PATH[S.pos][0]+PATH[S.pos][1]};
+ items.push({d:me.d+.6,f:()=>drawToken('ficha',me.x,me.y,t)});
+ {const pp=tokenPos(S.patrol.hop)||{...iso(...PATH[S.patrol.pos]),d:PATH[S.patrol.pos][0]+PATH[S.patrol.pos][1]};items.push({d:pp.d+.55,f:()=>{const rx=pp.x+(S.patrol.pos===S.pos&&!S.patrol.hop?26:0);drawToken('patrulla',rx,pp.y,t,S.patrol.flash);rr(rx-24,pp.y-100,48,24,10);ctx.fillStyle=S.patrol.flash>0?'#ffc531':'#a8322e';ctx.fill();txt('Nv '+rivTot(),rx,pp.y-88,16,S.patrol.flash>0?'#2b2416':'#fff')}})}
+ items.sort((a,b)=>a.d-b.d).forEach(it=>it.f());
+ // centro del tablero: fuerte de esta vuelta
+ // HUD superior
+ drawHUD(t);
+ // panel inferior
+ drawPanel(t);
+ for(const o of toasts){const f=o.t/LIFE;ctx.globalAlpha=f<.06?f/.06:f>.8?(1-f)*5:1;txt(o.s,o.x,o.y-f*22,30,o.c,'center',FONT,800,'#1b1a12')}ctx.globalAlpha=1;
+}
+function drawTile(idx,dv,t){const [i,j]=PATH[idx],p=iso(i,j),T=S.tiles[idx],n='t_'+T.t,dw=TW+2,dh=dw/asp(n);
+ const lift=dv?-6-Math.sin(t*6)*3:0;
+ ctx.drawImage(IM[n],p.x-dw/2,p.y-TILEMETA[T.t]*dh+lift,dw,dh);
+ if(fortMode&&TILES[T.t].up){ctx.globalAlpha=.35+.2*Math.sin(t*6);ctx.fillStyle='#ffc531';ctx.beginPath();ctx.moveTo(p.x,p.y-TH/2+lift);ctx.lineTo(p.x+TW/2,p.y+lift);ctx.lineTo(p.x,p.y+TH/2+lift);ctx.lineTo(p.x-TW/2,p.y+lift);ctx.fill();ctx.globalAlpha=1}
+ if(T.lv>1)for(let s=0;s<T.lv-1;s++)ctx.drawImage(IM.fx_star,p.x-34+s*30+(T.lv===2?15:0),p.y+TH/2-22+lift,30,30);
+ if(S.mines&&S.mines.includes(idx)){ctx.fillStyle='#2b2416';ctx.beginPath();ctx.arc(p.x+28,p.y+8,9,0,TAU);ctx.fill();ctx.fillStyle='#e5484d';ctx.beginPath();ctx.arc(p.x+28,p.y+4,3,0,TAU);ctx.fill()}
+ if(dv){ctx.strokeStyle='#ffc531';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(p.x,p.y-TH/2+lift);ctx.lineTo(p.x+TW/2,p.y+lift);ctx.lineTo(p.x,p.y+TH/2+lift);ctx.lineTo(p.x-TW/2,p.y+lift);ctx.closePath();ctx.stroke();
+  dv.forEach((v,q)=>{const x=p.x+(q-(dv.length-1)/2)*44,y=p.y-74+lift;rr(x-20,y-20,40,40,9);ctx.fillStyle='#ffc531';ctx.fill();ctx.strokeStyle='#2b2416';ctx.lineWidth=3;ctx.stroke();txt(String(v),x,y+1,String(v).length>1?18:26,'#2b2416')})}}
+function drawToken(n,x,y,t,flash){const h=78,w=h*asp(n);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+4,22,8,0,0,TAU);ctx.fill();ctx.drawImage(IM[n],x-w/2,y-h+8,w,h)}
+function drawHUD(t){rr(10,10,W-20,128,18);ctx.fillStyle='rgba(27,26,18,.86)';ctx.fill();
+ const g='gen_'+S.gen;ctx.drawImage(IM[g],18,18,112,112);
+ if(IM.ui_coin&&IM.ui_coin.naturalWidth)ctx.drawImage(IM.ui_coin,144,30,32,32);else{ctx.fillStyle='#ffc531';ctx.beginPath();ctx.arc(160,46,15,0,TAU);ctx.fill()}txt(String(S.coins),184,47,32,'#ffc531','left');
+ txt(`Fuerza ${power(S.lap===3)}`,300,47,26,'#c9e59a','left');if(S.hpm!==1)txt(`Salud ${S.hpm>1?'+':''}${Math.round((S.hpm-1)*100)} %`,300,78,20,S.hpm>1?'#9fd8ff':'#ff8a7a','left');if(S.skip>0)txt('Turno perdido pendiente',470,78,18,'#ff8a7a','left');
+ const vtxt=[S.veh?VEH[S.veh].n:null,S.mandoDice?`Dado de mando ×${S.mandoDice}`:null,...S.perks.map(p=>PERKS.find(x=>x.id===p).n)].filter(Boolean).join(' · ');
+ txt(vtxt||'Sin vehículo ni ventajas',148,82,17,'#d8d0b0','left',FONT,600);
+ // pelotón agrupado
+ const grp={};for(const s of S.squad){const key=s.ty+'|'+s.r;grp[key]=(grp[key]||0)+1}
+ const ks=Object.keys(grp).sort((a,b)=>TY[b.split('|')[0]].p*+b.split('|')[1]-TY[a.split('|')[0]].p*+a.split('|')[1]);
+ ks.slice(0,9).forEach((key,i)=>{const[ty,r]=key.split('|'),x=168+i*58,y=112;ctx.save();ctx.beginPath();ctx.arc(x,y,21,0,TAU);ctx.fillStyle='#3f5220';ctx.fill();ctx.clip();const b=IM[TY[ty].b+'_bust'],h=110;ctx.drawImage(b,x-h*asp(TY[ty].b+'_bust')/2,y-23,h*asp(TY[ty].b+'_bust'),h);ctx.restore();
+  if(+r>1)txt('★'.repeat(+r-1),x,y-22,13,'#ffc531','center',FONT,800,'#1b1a12');if(grp[key]>1)txt('×'+grp[key],x+17,y+15,15,'#fff','center',FONT,800,'#1b1a12')});
+ if(!S.squad.length)txt('Sin soldados',168,112,18,'#e5484d','left');
+ rr(10,150,440,64,14);ctx.fillStyle='rgba(27,26,18,.86)';ctx.fill();txt(`Vuelta ${S.lap}/3`,26,182,28,'#fff','left',STENCIL,400);txt('→ '+FORTN[S.lap],196,183,19,'#ffe9a8','left',FONT,800);
+ // robot rival
+ {const u=S.patrol.up;rr(10,222,700,54,14);ctx.fillStyle='rgba(60,18,16,.88)';ctx.fill();ctx.drawImage(IM.patrulla,18,226,46*asp('patrulla'),46);txt('ROBOT RIVAL',96,249,19,'#ff8a7a','left',STENCIL,400);
+  ['a','b','g'].forEach((k,i)=>{const x=250+i*152;txt(RUP[k],x,240,16,RCOL[k],'left',FONT,800);for(let q=0;q<RMAX[k];q++){ctx.fillStyle=q<u[k]?RCOL[k]:'rgba(255,255,255,.15)';ctx.beginPath();ctx.arc(x+8+q*18,262,6,0,TAU);ctx.fill()}})}
+ // botón fortificar
+ const b=BTN.fort;rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=fortMode?'#ffc531':'rgba(27,26,18,.86)';ctx.fill();txt(fortMode?'Tocá una casilla':`Fortificar${S.freeFort?' (gratis)':''}`,b.x+b.w/2,b.y+b.h/2,21,fortMode?'#2b2416':'#ffc531')}
+function drawPanel(t){rr(10,860,W-20,410,24);ctx.fillStyle='rgba(27,26,18,.9)';ctx.fill();diceBox=[];
+ if(S.st==='roll'){txt(S.extra?'¡Tirada extra!':'Tu turno',W/2,920,30,'#fff','center',STENCIL,400);txt('Tirás 2 dados y usás uno · si salen iguales, tirás de nuevo',W/2,965,20,'#c9d6a3');
+  const b=BTN.roll;rr(b.x,b.y,b.w,b.h,26);ctx.fillStyle='#e5484d';ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=4;ctx.stroke();txt('TIRAR LOS DADOS',W/2,b.y+b.h/2,30,'#fff','center',STENCIL,400);
+  ctx.drawImage(IM.d5,b.x+16,b.y+22,66,66);ctx.drawImage(IM.d2,b.x+b.w-82,b.y+22,66,66);return}
+ if(S.st==='pick'){const n=S.dice.length,sz=n===3?132:150,gap=n===3?212:250,x0=W/2-gap*(n-1)/2;
+  txt(S.rollT<1?'Tirando…':'Elegí qué dado usar',W/2,898,26,'#fff','center',FONT,800);
+  S.dice.forEach((v,i)=>{const x=x0+i*gap,y=1000,sp=S.rollT<1;const face=sp?ri(1,6):v,a=sp?Math.sin(S.rollT*40)*.3:0;
+   ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(IM['d'+face],-sz/2,-sz/2,sz,sz);ctx.restore();
+   if(sp){diceBox.push({x:x-sz/2-10,y:y-sz/2-10,w:sz+20,h:sz+60,i});return}const info=destInfo(v),D=TILES[info.t];txt(D.n+(info.t==='cuartel'?' (+2)':''),x,y+sz/2+14,21,'#ffc531');if(info.via.length)txt('pasa: '+info.via.join(', '),x,y+sz/2+38,16,'#9fd8ff','center',FONT,700);
+   diceBox.push({x:x-sz/2-10,y:y-sz/2-10,w:sz+20,h:sz+60,i})});
+  if(S.mandoDice>0&&n>=2){const v=S.dice[0]+S.dice[1],b={x:200,y:1112,w:320,h:46};BTN.sum=b;rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle='#3d8bff';ctx.fill();txt(`Dado de mando: sumar ${v} → ${TILES[destInfo(v).t].n}`,W/2,b.y+b.h/2,18,'#fff')}
+  const r=BTN.reroll;rr(r.x,r.y,r.w,r.h,18);ctx.fillStyle=S.coins>=15||freeRe()?'#556b2f':'#3a3a2e';ctx.fill();txt('Volver a tirar',r.x+r.w/2,r.y+30,23,'#fff');txt(freeRe()?'gratis (Coronel Suerte)':'15 monedas',r.x+r.w/2,r.y+58,17,'#ffc531','center',FONT,700);
+  const a=BTN.ad;rr(a.x,a.y,a.w,a.h,18);ctx.fillStyle=S.adReroll?'#e5484d':'#3a3a2e';ctx.fill();txt('Volver a tirar',a.x+a.w/2,a.y+30,23,'#fff');txt(S.adReroll?'gratis con anuncio':'ya usado en esta vuelta',a.x+a.w/2,a.y+58,17,'#ffe9a8','center',FONT,700);return}
+ const m={move:'Avanzando…',land:'',tile:'…',over:''}[S.st]||'';txt(m,W/2,1000,30,'rgba(255,255,255,.7)')}
+
+// ---------- Bucle ----------
+let last=performance.now();
+function update(dt){
+ for(const o of toasts)o.t+=dt;if(S&&S.st==='pick')S.rollT=(S.rollT||0)+dt*(window.__fast?20:1);toasts=toasts.filter(o=>o.t<LIFE);
+ const sp=window.__fast?8:1;
+ if(S&&S.hop&&!S.hop.pause&&!ov.classList.contains('on')){S.hop.t+=dt*2.6*sp;if(S.hop.t>=1){S.hop.t=1;const p=S.hop.route[S.hop.i];S.hop.pause=true;S.hop.pause=false;stepDone(p)}}
+ if(S&&S.patrol.hop){const h=S.patrol.hop;h.t+=dt*2.1*sp;if(h.t>=1){const p=h.route[h.i];patrolStep(p,h.i===h.route.length-1);h.i++;h.t=0;if(h.i>=h.route.length){S.patrol.hop=null;later(S.patrol.flash?1400:400,h.cb)}}}
+ if(S&&S.patrol.flash)S.patrol.flash=Math.max(0,S.patrol.flash-dt);
+}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw(now);requestAnimationFrame(frame)}
+function start(){showIntro()}
+requestAnimationFrame(frame);
+window.__t={finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
+</script>
+</body>
+</html>
