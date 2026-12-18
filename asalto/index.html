@@ -207,7 +207,7 @@ function update(dt){
  B.t+=dt;B.cd=Math.max(0,B.cd-dt);B.charge=Math.max(0,B.charge-dt);
  const cm=B.charge>0?1.3:1,w=liveWall();
  // Oleadas de robots
- B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.cam+VW+50;const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=2&&(ambLap>=3?i%2===1:i%4===3)?'heavy':'robot'):'robot';B.e.push(mkEnemy(k,sx+i*26,LANE0+Math.floor(rnd(0,5))*LANEH))}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0)B.e.push(mkEnemy('heavy',sx+30,LANE0+2*LANEH))}
+ B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.F.amb?B.cam+VW+50:B.flag.x+BLDH[B.F.bld]*asp('fort_'+B.F.bld+'_0')*.36;const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=2&&(ambLap>=3?i%2===1:i%4===3)?'heavy':'robot'):'robot';B.e.push(mkEnemy(k,sx+(B.F.amb?i*26:i*7),LANE0+Math.floor(rnd(0,5))*LANEH))}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0)B.e.push(mkEnemy('heavy',sx+30,LANE0+2*LANEH))}
  // Unidades
  const front=aliveU().reduce((m,u)=>Math.max(m,u.x),0);
  for(const u of B.u){
@@ -350,20 +350,32 @@ const WALLW=340,BASEY=800;
 function drawWall(w,x){
  const f=w.hp/w.max,k=w.wt||'s',nm='fort_wall_'+k+(w.hp<=0?2:f>.66?0:f>.33?1:2),wd=WALLW,h=wd/asp(nm);
  if(w.hp<=0&&!w.dt)w.dt=B.t;
- P(ctx,nm,x-30,BASEY,wd,h,0,0,1,w.hit>0?.5:0);
+ P(ctx,nm,x-30,BASEY,wd,h,0,0,1,w.hit>0?.22:0);
  if(w.hp>0)hpBar(x+wd/2-30,BASEY-h-16,70,f,'#ffc531');
 }
+let dmgDone=false;
+function dmgB1(){if(dmgDone)return;const im=IM.fort_b1_0;if(!im||!im.naturalWidth)return;dmgDone=true;
+ const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0);
+ g.globalCompositeOperation='source-atop';let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(20,15,10,.55)');gr.addColorStop(.6,'rgba(20,15,10,.12)');gr.addColorStop(1,'rgba(20,15,10,.3)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ for(let i=0;i<9;i++){const x=W*(.1+.8*rn()),y=H*(.38+.5*rn()),r=14+rn()*20;
+  g.fillStyle='rgba(60,50,40,.6)';g.beginPath();g.ellipse(x,y,r*1.5,r*1.3,0,0,7);g.fill();
+  g.fillStyle='#16130f';g.beginPath();g.ellipse(x,y,r,r*.85,0,0,7);g.fill();
+  g.strokeStyle='rgba(15,12,9,.75)';g.lineWidth=3;for(let k=0;k<5;k++){const a=rn()*6.28,l=r*(1.6+rn()*1.6);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}}
+ g.fillStyle='rgba(10,8,6,.85)';g.beginPath();g.moveTo(W*.55,H*.42);g.lineTo(W*.66,H*.38);g.lineTo(W*.7,H*.5);g.lineTo(W*.64,H*.62);g.lineTo(W*.56,H*.55);g.closePath();g.fill();
+ c.naturalWidth=W;c.naturalHeight=H;IM.fort_b1_1=c}
 const BLDH={b1:340,b2:370,b3:390};
 function drawBuilding(fl,t){
- const b=B.F.bld||'b1',h=BLDH[b],x=fl.x-20,f=fl.hp/fl.max,st=fl.hp<=0?2:f>.66?0:f>.33?1:2,nm='fort_'+b+'_'+st,w=h*asp(nm);
+ const b=B.F.bld||'b1',h=BLDH[b],x=fl.x-20,f=fl.hp/fl.max,st=fl.hp<=0?2:f>.6?0:1,nm='fort_'+b+'_'+st,w=h*asp('fort_'+b+'_0'),hh=w/asp(nm);
  if(fl.hp<=0){if(fl.dt==null)fl.dt=B.t}
+ if(b==='b1')dmgB1();
  const age=fl.dt==null?0:B.t-fl.dt;
- if(fl.hp>0||age>.5)P(ctx,nm,x,BASEY,w,h,0,0,1,fl.hit>0?.4:0);
+ if(fl.hp>0||age>.5)P(ctx,nm,x,BASEY,w,hh,0,0,1,fl.hit>0?.2:0);
  if(fl.hp<=0){
   if(age<.45)P(ctx,'fort_x1',x+w/2,BASEY,w*1.05,w*1.05/asp('fort_x1'),0,.5,1);
   else if(age<1.5){const a=age<1?1:(1.5-age)*2;ctx.globalAlpha=a;P(ctx,'fort_x2',x+w/2,BASEY,w*1.1,w*1.1/asp('fort_x2'),0,.5,1);ctx.globalAlpha=1}
   else{const a=Math.max(.0,1-(age-1.5)/2.5)*.9;if(a>0){ctx.globalAlpha=a;P(ctx,'fort_x3',x+w/2,BASEY,w*1.05,w*1.05/asp('fort_x3'),0,.5,1);ctx.globalAlpha=1}}
- }else if(f<.66&&Math.random()<.04)B.fx.push({k:'smoke',x:x+w*(.2+Math.random()*.6),y:BASEY-h*.8,t:0,life:1.2,r:18});
+ }else if(f<.6&&Math.random()<(f<.33?.12:.05))B.fx.push({k:'smoke',x:x+w*(.2+Math.random()*.6),y:BASEY-h*.8,t:0,life:1.2,r:18});
  return w;
 }
 const PROPS={b1:[['tw1',700,300],['bags',1130,60],['crate',1040,70]],b2:[['tw2',560,330],['radar',1180,330],['drum',900,60]],b3:[['chim',640,340],['tw1',1090,300],['wire',1000,50]]};

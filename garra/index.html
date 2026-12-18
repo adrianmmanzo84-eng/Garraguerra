@@ -152,7 +152,7 @@ let reveals=[],texts=[],parts2=[],shake=0,lastChance=false;
 function say(s,x,y,c='#fff',size=34,life=1){texts.push({s,x,y,c,size,t:0,life})}
 function puff(x,y,c,n=14,sp=420){for(let i=0;i<n;i++)parts2.push({x,y,vx:rnd(-.5,.5)*sp,vy:rnd(-1,.1)*sp,c,s:rnd(5,11),t:0,life:rnd(.5,.9),rot:rnd(0,TAU)})}
 function beginAttempt(){for(const o of objs)o.carried=false;claw.st='aim';claw.timer=8;claw.moved=false;claw.tx=claw.x;claw.held=[];clearAssist();claw.th=[openAt(claw.x),openAt(claw.x)];lastChance=cfg.help&&game.att===1&&game.v.prized===0}
-function startDrop(){if(claw.st!=='aim')return;claw.st='drop';ptr.id=null;game.v.tries++;game.v.curPrize=false;tone(300,.25,'sawtooth',.05,.5)}
+function startDrop(){if(claw.st!=='aim')return;claw.st='drop';ptr.id=null;claw.halt=false;claw.haltT=0;game.v.tries++;game.v.curPrize=false;tone(300,.25,'sawtooth',.05,.5)}
 function stopDrop(){if(claw.st!=='drop')return;claw.st='hold';claw.t=0;tone(180,.08,'square',.07)}
 function clearAssist(){claw.assist.forEach(a=>{Composite.remove(world,a.c);a.b.collisionFilter={...OBJF}});claw.assist=[]}
 function assist(b,st){const c=Constraint.create({pointA:{x:claw.hub.x,y:claw.hub.y+armL()*.72},bodyB:b,length:0,stiffness:st,damping:.05});Composite.add(world,c);claw.assist.push({b,c})}
@@ -226,7 +226,7 @@ function update(dt){
  const ot=openTh(),fs=fingers();
  switch(claw.st){
   case'aim':{const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(kx){claw.tx+=kx*430*dt;claw.moved=true}claw.tx=clamp(claw.tx,AX0,AX1);const d=claw.tx-claw.x;claw.x+=clamp(d,-520*dt,520*dt);{const o=openAt(claw.x);for(let i=0;i<2;i++)claw.th[i]+=clamp(o-claw.th[i],-2*dt,2*dt)}claw.timer-=dt;if(claw.timer<=0)startDrop();break}
-  case'drop':{claw.y+=(claw.y>470?170:420)*dt;if(claw.y>RAIL+140){const hubHit=touching(kin[0].b,objs).length>0,hookHit=fs.some(f=>touching(f.hook,objs).some(o=>o.position.y>f.hook.position.y-6)),tip=Math.max(...fs.map(f=>f.hook.position.y));if(hubHit||hookHit||tip>=GL.floor-16)stopDrop()}break}
+  case'drop':{if(!claw.halt){claw.y+=(claw.y>470?170:420)*dt;if(claw.y>RAIL+140){const hubHit=touching(kin[0].b,objs).length>0,hookHit=fs.some(f=>touching(f.hook,objs).some(o=>o.position.y>f.hook.position.y-6)),tip=Math.max(...fs.map(f=>f.hook.position.y));if(hubHit||hookHit||tip>=GL.floor-16){claw.halt=true;claw.haltT=0}}}else{claw.haltT+=dt;if(claw.haltT>5)stopDrop()}break}
   case'hold':claw.t+=dt;if(claw.t>.12){claw.st='close';claw.t=0;grabStart();tone(140,.12,'sawtooth',.05,.3)}break;
   case'close':{claw.t+=dt;let done=true;
    for(let i=0;i<2;i++){if(claw.th[i]>claw.grip){claw.th[i]=Math.max(claw.grip,claw.th[i]-1.15*dt);done=false}}
@@ -345,7 +345,8 @@ function draw(now){
   ctx.beginPath();ctx.arc(hx,1176,26,0,TAU);ctx.fillStyle=ptr.id!==null?'#ffc531':'#c9d6a3';ctx.fill();
   txt(ptr.id!==null?'Soltá para bajar':'Arrastrá ◀ ▶ y soltá para bajar',(tx0+tx1)/2,1226,22,'rgba(255,255,255,.75)','center',FONT,700);
   if(canShake){ctx.beginPath();ctx.arc(SHK.x,SHK.y,SHK.r,0,TAU);ctx.fillStyle='#e5484d';ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=4;ctx.stroke();txt('Sacudir',SHK.x,SHK.y,20,'#fff','center',FONT,800)}
- }else{const m={drop:'¡Tocá para frenar!',hold:'Cerrando…',close:'Cerrando…',lift:'Subiendo…',carry:'Hacia la salida…',release:'Soltando…',back:'…',wait:'…',settle:'Rellenando la vitrina…',intro:'',results:''}[claw.st]||'';txt(m,W/2,1170,claw.st==='drop'?40:28,claw.st==='drop'?'#ffc531':'rgba(255,255,255,.7)','center',claw.st==='drop'?STENCIL:FONT,claw.st==='drop'?400:700)}
+ }else if(claw.st==='drop'){const ph=claw.halt?1+.04*Math.sin(performance.now()/110):1;rr(160,1100,400,130,26);ctx.fillStyle=claw.halt?'#e5484d':'#b23a3f';ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=5;ctx.stroke();txt('CERRAR',W/2,1150,56*ph,'#fff','center',STENCIL,400);txt(claw.halt?'Ya tocó fondo: cerrá la pinza':'Bajando abierta…  tocá para cerrar',W/2,1208,22,'rgba(255,255,255,.9)','center',FONT,700)}
+ else{const m={drop:'',hold:'Cerrando…',close:'Cerrando…',lift:'Subiendo…',carry:'Hacia la salida…',release:'Soltando…',back:'…',wait:'…',settle:'Rellenando la vitrina…',intro:'',results:''}[claw.st]||'';txt(m,W/2,1170,claw.st==='drop'?40:28,claw.st==='drop'?'#ffc531':'rgba(255,255,255,.7)','center',claw.st==='drop'?STENCIL:FONT,claw.st==='drop'?400:700)}
 }
 
 // ---------- Interfaz ----------
@@ -354,7 +355,7 @@ function card(h){ov.innerHTML=`<div class="card">${h}</div>`;ov.classList.add('o
 function icons(list){return`<div class="got">${list.map(t=>`<span><canvas width="96" height="96" data-ty="${t}"></canvas>${TY[t].n}</span>`).join('')}</div>`}
 function paintIcons(){ov.querySelectorAll('canvas[data-ty]').forEach(c=>head(c.getContext('2d'),48,52,32,c.dataset.ty))}
 function showIntro(){card(`<h1>GARRA DE GUERRA</h1><p>Prototipo · Fase 0: solo la máquina de garra</p>
- <ul><li>Arrastrá el dedo en la franja de abajo para mover la garra.</li><li>Soltá y baja sola; tocá de nuevo para frenarla antes.</li><li>Lo que cae en <b>SALIDA</b> se une a tu pelotón. Las granadas explotan y empujan cápsulas hacia la salida.</li><li>3 intentos por visita; con ⚙ probás las mejoras.</li></ul>
+ <ul><li>Arrastrá el dedo en la franja de abajo para mover la garra.</li><li>Soltá y baja abierta; tocá el botón <b>CERRAR</b> cuando quieras cerrar la pinza.</li><li>Lo que cae en <b>SALIDA</b> se une a tu pelotón. Las granadas explotan y empujan cápsulas hacia la salida.</li><li>3 intentos por visita; con ⚙ probás las mejoras.</li></ul>
  <p class="note">Qué evaluar: ¿dan ganas de un intento más? ¿Se siente habilidad o trampa? Teclado: flechas y Espacio.</p>
  <button class="big" data-act="start">Empezar</button>`)}
 function showResults(){const v=game.v,ad=!v.adUsed;
@@ -388,7 +389,7 @@ $('#gear').addEventListener('click',()=>{au();if(['aim','intro','results','settl
 const ptr={id:null,lx:0},keys={};
 const toL=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
 cv.addEventListener('pointerdown',e=>{au();e.preventDefault();if(ov.classList.contains('on'))return;const p=toL(e);
- if(claw.st==='drop'){stopDrop();return}
+ if(claw.st==='drop'){if(p.x>150&&p.x<570&&p.y>1095&&p.y<1250)stopDrop();return}
  if(claw.st!=='aim')return;
  if(cfg.shake&&!game.v.shaken&&Math.hypot(p.x-SHK.x,p.y-SHK.y)<SHK.r+8){shakeMachine();return}
  if(p.y>TRAY.y0&&ptr.id===null){ptr.id=e.pointerId;ptr.lx=p.x;try{cv.setPointerCapture(e.pointerId)}catch(err){}}});
@@ -410,7 +411,7 @@ if(EMB){document.getElementById('gear').style.display='none';
   UNL=m.unl||null;game.visit=m.visit||1;game.att=m.tries||3;game.v=newVisitStats();game.coins=0;game.squad={};hideOv();resetPile();beginAttempt()});
  parent.postMessage({type:'garraReady'},'*')}else showIntro();
 requestAnimationFrame(frame);
-window.__g={collect,claw,game,objs:()=>objs,kin:()=>kin,cfg,AX:[AX0,AX1],drop:x=>{claw.tx=x;startDrop()},ovon:()=>ov.classList.contains('on'),ovq:q=>{const b=ov.querySelector(q);if(b){const t=ov.innerText;b.click();return t}return null}};
+window.__g={collect,claw,game,objs:()=>objs,kin:()=>kin,cfg,AX:[AX0,AX1],drop:x=>{claw.tx=x;startDrop()},stop:()=>stopDrop(),ovon:()=>ov.classList.contains('on'),ovq:q=>{const b=ov.querySelector(q);if(b){const t=ov.innerText;b.click();return t}return null}};
 }
 </script>
 </body>
