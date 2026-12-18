@@ -203,7 +203,7 @@ const adsLeft=()=>{const d=new Date().toDateString(),a=store.get('adMed',{d:'',n
 function adUsedToday(){const d=new Date().toDateString(),a=store.get('adMed',{d:'',n:0});store.set('adMed',{d,n:(a.d===d?a.n:0)+1})}
 function addMed(n){MED+=n;store.set('med',MED)}
 function showHQ(back){const L=adsLeft();
- card(`<h1>Cuartel general</h1><p><img class="med" src="assets/ui_medal.png" alt=""> Medallas: <b>${MED}</b></p><p class="note">Las mejoras son permanentes y valen para todas tus operaciones. Las medallas se ganan al terminar cada operación.</p>
+ card(`<img class="banner" src="assets/hq_banner.jpg" alt=""><h1>Cuartel general</h1><p><img class="med" src="assets/ui_medal.png" alt=""> Medallas: <b>${MED}</b></p><p class="note">Las mejoras son permanentes y valen para todas tus operaciones. Las medallas se ganan al terminar cada operación.</p>
  <div class="hq">${HQU.map((u,i)=>{const lv=hq(u.k),mx=lv>=u.max,c=u.cost[lv];return btn(i,`<img class="ic" src="assets/ui_${HQIC[u.k]}.png" alt="">${u.n} ${'●'.repeat(lv)}${'○'.repeat(u.max-lv)}`,mx?'maxed':'',mx?`${u.d} · máximo`:`${u.d} · ${c} medallas`,mx||MED<c)}).join('')}</div>
  <div class="row">${btn(5,`Ver un anuncio: +${ADMED} medallas`,'',L>0?`Simulado · te quedan ${L} hoy`:'Ya viste los de hoy',L<=0)}</div>
  <div class="row">${btn(6,'Volver','main')}${btn(7,'(prueba) +200 medallas','')}</div>`,
@@ -517,7 +517,12 @@ function update(dt){
  if(S&&S.patrol.flash)S.patrol.flash=Math.max(0,S.patrol.flash-dt);
 }
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw(now);requestAnimationFrame(frame)}
-function start(){showIntro()}
+function start(){
+ if(window.__fast){showIntro();return}
+ const sp=document.createElement('div');sp.style.cssText='position:absolute;inset:0;z-index:50;background:#1d2414 url(assets/splash.jpg) center/cover no-repeat;transition:opacity .5s;cursor:pointer';
+ (document.getElementById('ov')||document.body).parentNode.appendChild(sp);
+ let done=false;const go=()=>{if(done)return;done=true;sp.style.opacity=0;setTimeout(()=>sp.remove(),520);showIntro()};
+ sp.onclick=go;setTimeout(go,2200)}
 requestAnimationFrame(frame);
 window.__t={finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
 {const b=document.getElementById('sndb');b.innerHTML=SNDICON(SND.on);b.onclick=e=>{e.stopPropagation();SND.setOn(!SND.on);if(SND.on)SND.click()}}
