@@ -40,7 +40,7 @@ iframe#fa{position:fixed;inset:auto;left:50%;top:50%;z-index:20}
 .card button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .gens{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;margin-top:.6em}
 .gens button{display:flex;flex-direction:column;align-items:center;padding:.4em .2em}
-.gens img{width:4.6em}
+.gens img{width:4.6em;border-radius:6px}
 .got{display:flex;flex-wrap:wrap;gap:.25em;justify-content:center;margin:.5em 0;min-height:3em}
 .got span{display:flex;flex-direction:column;align-items:center;font-size:.72em;font-weight:700;width:4.4em;animation:pop .35s ease-out}
 .got img{width:3.6em;height:3.6em;object-fit:cover;object-position:50% 0;border-radius:50%;border:3px solid #2b2416}
@@ -80,8 +80,8 @@ addEventListener('resize',fit);fit();
 
 // ---------- Arte ----------
 const ZONES=['desert','snow','jungle','city','moon'],ZNAME={desert:'Desierto',snow:'Nieve',jungle:'Selva',city:'Ciudad en ruinas',moon:'Luna'},ZBASE={desert:'#e6c283',snow:'#dfe8f0',jungle:'#4d4326',city:'#5e5650',moon:'#8d8d93'};
-const TILEMETA={"paracaidistas":.6726,"salida":.4764,"cuartel":.5432,"suministros":.5388,"arsenal":.5452,"taller":.5738,"minas":.4767,"emboscada":.4712,"evento":.5259,"mando":.6469};
-const IM={},ART=['ficha','patrulla','gen_dinamita','gen_suerte','gen_tuercas','d_mando','sc_sky','sc_sand','fx_star','fx_boom3','ui_coin'];
+const TILEMETA={"salida":0.4531,"cuartel":0.475,"suministros":0.5914,"arsenal":0.5474,"taller":0.5395,"paracaidistas":0.5294,"minas":0.4697,"emboscada":0.45,"evento":0.5977,"mando":0.614};
+const IM={},ART=['ficha','patrulla','gen_dinamita','gen_suerte','gen_tuercas','d_mando','sc_sky','sc_sand','fx_star','fx_boom3','ui_coin','bfort1','bfort2','bfort3','b_mine','b_flag','p_bags','p_crates','p_drums','p_post'];
 for(const t in TILEMETA)ART.push('t_'+t);for(let i=1;i<=6;i++)ART.push('d'+i);
 const BUSTS=['recluta','granadero','medico','ametrallador','franco','bazuca','ingeniero','comando','general','desertor'];for(const b of BUSTS)ART.push(b+'_bust');ART.push('shop_btn',...['recluta','medico','garra','botiquin','azul','desertor','napalm','missile','v_jeep','dorada','v_tanque','v_heli','v_cohetes','v_arti','v_pesado'].map(n=>'shop_'+n));
 let artReady=false;{let n=0;for(const a of ART){const i=new Image();i.onload=i.onerror=()=>{if(++n===ART.length){artReady=true;start()}};i.src='assets/'+a+'.png';IM[a]=i}}
@@ -415,13 +415,13 @@ function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=
    const coins=20+lap*15+m.stars*5;S.coins+=coins;const rd=rivDown(2);
    const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
    if(lap===3){S.st='over';return finish(true)}
-   SND.win();confetti();card(`<h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
+   SND.win();confetti();card(`<img class="banner" src="assets/r_chest.png" alt="" style="width:110px;display:block;margin:0 auto"><h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
     [()=>{const t=pc('dorada');addSoldier(t);next()},()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.2;toast(`${TAGN[g]} +20 %`,'#ffc531');next()},()=>{S.freeFort=true;next()}]);
    const next=()=>{hide();S.lap++;S.adReroll=true;S.luckRe=true;escalate();lapUnlock(cont)}})};
  card(`<h1>${FORTN[lap]}</h1><p>${lap===3?`Todo tu ejército (${Math.min(15,S.squad.length)} soldados${allVeh().length?' + '+allVeh().length+' vehículo'+(allVeh().length>1?'s':''):''}) contra el jefe robot. <b>Vida del jefe ×${bossM().toFixed(2)}</b> por las mejoras del rival.`:`Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.`}</p>${bars(P,F)}${rivNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
 function finish(win){if(win){SND.win();confetti()}else SND.lose();const medals=(win?3:S.lap-1)*10+S.squad.length+Math.floor(S.coins/10);S.medals=medals;
  const before=unlocked();OPS++;store.set('ops',OPS);const nuevos=unlocked().filter(t=>!before.includes(t));addMed(medals);
- const show=doubled=>card(`<h1>${win?'¡Operación cumplida!':'Operación terminada'}</h1><p>${win?'Conquistaste los tres fuertes.':`Llegaste a la vuelta ${S.lap}.`}</p><p>Medallas ganadas: <b>${medals*(doubled?2:1)}</b>${doubled?' (duplicadas)':''} · Total: <b>${MED}</b></p><p class="note">Soldados: ${S.squad.length} · Turnos: ${S.stats.turns}</p>${nuevos.length?`<h2>¡Soldado nuevo desbloqueado!</h2><div class="got">${nuevos.map(t=>bustSpan(t,CAPS.dorada.includes(t)?'dorada':CAPS.azul.includes(t)?'azul':'verde')).join('')}</div><p class="note">Ya puede aparecer en la garra y en el tablero.</p>`:''}<div class="row">${doubled?'':btn(0,'Duplicar medallas','','viendo un anuncio (simulado)')}${btn(1,'Cuartel general','','Gastá tus medallas')}${btn(2,'Nueva operación','main')}</div>`,
+ const show=doubled=>card(`<img src="assets/${win?'r_trophy':'r_skull'}.png" alt="" style="width:110px;display:block;margin:0 auto"><h1>${win?'¡Operación cumplida!':'Operación terminada'}</h1><p>${win?'Conquistaste los tres fuertes.':`Llegaste a la vuelta ${S.lap}.`}</p><p>Medallas ganadas: <b>${medals*(doubled?2:1)}</b>${doubled?' (duplicadas)':''} · Total: <b>${MED}</b></p><p class="note">Soldados: ${S.squad.length} · Turnos: ${S.stats.turns}</p>${nuevos.length?`<h2>¡Soldado nuevo desbloqueado!</h2><div class="got">${nuevos.map(t=>bustSpan(t,CAPS.dorada.includes(t)?'dorada':CAPS.azul.includes(t)?'azul':'verde')).join('')}</div><p class="note">Ya puede aparecer en la garra y en el tablero.</p>`:''}<div class="row">${doubled?'':btn(0,'Duplicar medallas','','viendo un anuncio (simulado)')}${btn(1,'Cuartel general','','Gastá tus medallas')}${btn(2,'Nueva operación','main')}</div>`,
   [()=>fakeAd(()=>{addMed(medals);show(true)}),()=>showHQ(()=>show(doubled)),showIntro]);
  show(false)}
 
@@ -487,7 +487,8 @@ function draw(now){
  const me=tokenPos(S.hop)||{...iso(...PATH[S.pos]),d:PATH[S.pos][0]+PATH[S.pos][1]};
  items.push({d:me.d+.6,f:()=>drawToken('ficha',me.x,me.y,t)});
  {const pp=tokenPos(S.patrol.hop)||{...iso(...PATH[S.patrol.pos]),d:PATH[S.patrol.pos][0]+PATH[S.patrol.pos][1]};items.push({d:pp.d+.55,f:()=>{const rx=pp.x+(S.patrol.pos===S.pos&&!S.patrol.hop?26:0);drawToken('patrulla',rx,pp.y,t,S.patrol.flash);rr(rx-24,pp.y-100,48,24,10);ctx.fillStyle=S.patrol.flash>0?'#ffc531':'#a8322e';ctx.fill();txt('Nv '+rivTot(),rx,pp.y-88,16,S.patrol.flash>0?'#2b2416':'#fff')}})}
- items.sort((a,b)=>a.d-b.d).forEach(it=>it.f());
+ items.push({d:4.1,f:()=>drawCenter(t)});
+ items.sort((a,b)=>a.d-b.d).forEach(it=>it.f());drawCenterLabel();
  // centro del tablero: fuerte de esta vuelta
  // HUD superior
  drawHUD(t);
@@ -495,17 +496,25 @@ function draw(now){
  drawPanel(t);
  for(const q of parts){ctx.globalAlpha=Math.max(0,1-q.t/q.L);ctx.fillStyle=q.c;ctx.fillRect(q.x,q.y,q.r,q.r*1.4)}ctx.globalAlpha=1;for(const o of toasts){const f=o.t/LIFE;ctx.globalAlpha=f<.06?f/.06:f>.8?(1-f)*5:1;txt(o.s,o.x,o.y-f*22,30,o.c,'center',FONT,800,'#1b1a12')}ctx.globalAlpha=1;
 }
+function drawCenter(t){const c=iso(2,2),n='bfort'+Math.min(3,S.lap),w=[0,300,280,255][Math.min(3,S.lap)],h=w/asp(n);
+ const pr=(nm,i,j,w)=>{const q=iso(i,j),hh=w/asp(nm);ctx.drawImage(IM[nm],q.x-w/2,q.y-hh*.8,w,hh)};
+ pr('p_post',1.2,1.25,105);pr('p_drums',2.9,1.2,70);
+ ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(c.x,c.y+10,w*.42,w*.17,0,0,TAU);ctx.fill();
+ ctx.drawImage(IM[n],c.x-w/2,c.y-h*.62,w,h);
+ pr('p_bags',1.35,2.95,110);pr('p_crates',2.95,2.85,95);
+}
+function drawCenterLabel(){const c=iso(2,2),fy=c.y-150;rr(c.x-70,fy-15,140,30,12);ctx.fillStyle='rgba(27,26,18,.85)';ctx.fill();txt(S.lap===3?'Jefe final':'Fuerte '+S.lap,c.x,fy+1,18,S.lap===3?'#ff8a7a':'#ffe9a8','center',STENCIL,400)}
 function drawTile(idx,dv,t){const [i,j]=PATH[idx],p=iso(i,j),T=S.tiles[idx],n='t_'+T.t,dw=TW+2,dh=dw/asp(n);
  const lift=dv?-6-Math.sin(t*6)*3:0;
  ctx.drawImage(IM[n],p.x-dw/2,p.y-TILEMETA[T.t]*dh+lift,dw,dh);
  if(fortMode&&TILES[T.t].up){ctx.globalAlpha=.35+.2*Math.sin(t*6);ctx.fillStyle='#ffc531';ctx.beginPath();ctx.moveTo(p.x,p.y-TH/2+lift);ctx.lineTo(p.x+TW/2,p.y+lift);ctx.lineTo(p.x,p.y+TH/2+lift);ctx.lineTo(p.x-TW/2,p.y+lift);ctx.fill();ctx.globalAlpha=1}
  if(T.lv>1)for(let s=0;s<T.lv-1;s++)ctx.drawImage(IM.fx_star,p.x-34+s*30+(T.lv===2?15:0),p.y+TH/2-22+lift,30,30);
- if(S.mines&&S.mines.includes(idx)){ctx.fillStyle='#2b2416';ctx.beginPath();ctx.arc(p.x+28,p.y+8,9,0,TAU);ctx.fill();ctx.fillStyle='#e5484d';ctx.beginPath();ctx.arc(p.x+28,p.y+4,3,0,TAU);ctx.fill()}
+ if(S.mines&&S.mines.includes(idx))ctx.drawImage(IM.b_mine,p.x+8,p.y-14+lift,46,46/asp('b_mine'));
  if(dv){ctx.strokeStyle='#ffc531';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(p.x,p.y-TH/2+lift);ctx.lineTo(p.x+TW/2,p.y+lift);ctx.lineTo(p.x,p.y+TH/2+lift);ctx.lineTo(p.x-TW/2,p.y+lift);ctx.closePath();ctx.stroke();
   dv.forEach((v,q)=>{const x=p.x+(q-(dv.length-1)/2)*44,y=p.y-74+lift;rr(x-20,y-20,40,40,9);ctx.fillStyle='#ffc531';ctx.fill();ctx.strokeStyle='#2b2416';ctx.lineWidth=3;ctx.stroke();txt(String(v),x,y+1,String(v).length>1?18:26,'#2b2416')})}}
-function drawToken(n,x,y,t,flash){const h=78,w=h*asp(n);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+4,22,8,0,0,TAU);ctx.fill();ctx.drawImage(IM[n],x-w/2,y-h+8,w,h)}
+function drawToken(n,x,y,t,flash){const h=88,w=h*asp(n);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y+4,22,8,0,0,TAU);ctx.fill();ctx.drawImage(IM[n],x-w/2,y-h+8,w,h)}
 function drawHUD(t){rr(10,10,W-20,128,18);ctx.fillStyle='rgba(27,26,18,.86)';ctx.fill();
- const g='gen_'+S.gen;ctx.drawImage(IM[g],18,18,112,112);
+ const g='gen_'+S.gen,gh=118;ctx.drawImage(IM[g],22,15,gh*asp(g),gh);
  if(IM.ui_coin&&IM.ui_coin.naturalWidth)ctx.drawImage(IM.ui_coin,144,30,32,32);else{ctx.fillStyle='#ffc531';ctx.beginPath();ctx.arc(160,46,15,0,TAU);ctx.fill()}txt(String(S.coins),184,47,32,'#ffc531','left');
  txt(`Fuerza ${power(S.lap===3)}`,300,47,26,'#c9e59a','left');if(S.hpm!==1)txt(`Salud ${S.hpm>1?'+':''}${Math.round((S.hpm-1)*100)} %`,300,78,20,S.hpm>1?'#9fd8ff':'#ff8a7a','left');if(S.skip>0)txt('Turno perdido pendiente',470,78,18,'#ff8a7a','left');
  const vtxt=[...allVeh().map(v=>VEH[v].n),S.mandoDice?`Dado de mando ×${S.mandoDice}`:null,...S.perks.map(p=>PERKS.find(x=>x.id===p).n)].filter(Boolean).join(' · ');
