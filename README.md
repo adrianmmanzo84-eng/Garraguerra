@@ -1,6 +1,6 @@
-# GARRA DE GUERRA (nombre provisorio)
+# CLAWS OF WAR (antes «Garra de Guerra»)
 
-Juego casual móvil con anuncios: tablero con dados + máquina de garra para reclutar soldados + asalto automático a fuertes robot. Proyecto independiente (no comparte nada con otros juegos).
+Juego casual móvil con anuncios: tablero con dados + máquina de garra para reclutar soldados + asalto automático a fuertes de los Metalos (Humanos contra Metalos). Proyecto independiente (no comparte nada con otros juegos).
 
 ## Jugar online
 https://adrianmmanzo84-eng.github.io/Garraguerra/ (GitHub Pages, rama `main`; se actualiza solo con cada push).

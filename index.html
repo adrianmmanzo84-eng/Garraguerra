@@ -4,7 +4,7 @@
 <link rel="icon" href="assets/ui_icon.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>GARRA DE GUERRA – operación completa</title>
+<title>CLAWS OF WAR – operación completa</title>
 <meta name="claude:search" content="Prototipo jugable del tablero de campaña de un juego casual de ejército de caricatura: 16 casillas en perspectiva, se tiran 2 dados y se elige 1, casillas con efectos (cuartel con garra, suministros, arsenal, taller, paracaidistas, campo minado, emboscada, eventos, puesto de mando), fortificación de casillas, patrulla enemiga y 3 vueltas que terminan en asaltos a fuertes.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -90,7 +90,7 @@ const asp=n=>IM[n].naturalWidth/IM[n].naturalHeight;
 // ---------- Datos ----------
 const TY={recluta:{n:'Recluta',p:1,b:'recluta',tags:['INF']},granadero:{n:'Granadero',p:1.4,b:'granadero',tags:['INF','EXP']},medico:{n:'Médico',p:1.2,b:'medico',tags:['APO']},
  ametrallador:{n:'Ametrallador',p:2,b:'ametrallador',tags:['PES']},franco:{n:'Francotirador',p:2,b:'franco',tags:['ELI']},zapador:{n:'Zapador',p:1.5,b:'ingeniero',tags:['APO']},
- bazuca:{n:'Bazuquero',p:3,b:'bazuca',tags:['PES','EXP']},comando:{n:'Comando',p:3,b:'comando',tags:['INF','ELI']},sargento:{n:'Sargento',p:3.2,b:'general',tags:['ELI']},desertor:{n:'Robot desertor',p:2.4,b:'desertor',tags:['PES']}};
+ bazuca:{n:'Bazuquero',p:3,b:'bazuca',tags:['PES','EXP']},comando:{n:'Comando',p:3,b:'comando',tags:['INF','ELI']},sargento:{n:'Sargento',p:3.2,b:'general',tags:['ELI']},desertor:{n:'Metalo desertor',p:2.4,b:'desertor',tags:['PES']}};
 const CAPS={verde:['recluta','recluta','granadero','medico'],azul:['ametrallador','franco','zapador'],dorada:['bazuca','comando','sargento']};
 const TAGN={INF:'Infantería',PES:'Pesados',ELI:'Élite',APO:'Apoyo',EXP:'Explosivos'};
 const RANKM=[0,1,1.8,3.2];
@@ -108,7 +108,7 @@ const TILES={
  taller:{n:'Taller',d:'Elegís un vehículo'},
  paracaidistas:{n:'Paracaidistas',d:'Cae un soldado gratis',up:true,lv:['1 soldado','2 soldados','2 soldados, uno raro']},
  minas:{n:'Campo minado',d:'Perdés 1 soldado (salvo con Zapador)',up:true,max:2,lv:['Activo','Desactivado']},
- emboscada:{n:'Emboscada',d:'Mini asalto contra 3 robots'},
+ emboscada:{n:'Emboscada',d:'Mini asalto contra 3 Metalos'},
  evento:{n:'Evento',d:'Una decisión con riesgo'},
  mando:{n:'Puesto de mando',d:'Elegís 1 de 3 ventajas'}};
 const ORDER=['salida','suministros','cuartel','emboscada','minas','arsenal','suministros','paracaidistas','emboscada','cuartel','evento','minas','taller','emboscada','mando','arsenal'];
@@ -224,8 +224,8 @@ const starsH=(n,m=3)=>'<span>'+Array.from({length:m},(_,i)=>`<img class="stars" 
 const ARMV={jeep:'Jeep',jeepb:'Jeep blindado',tanque:'Tanque',heli:'Helicóptero',pesado:'Tanque pesado',arti:'Artillería',cohetes:'Camión lanzacohetes'};
 const VIC={jeep:'v_jeep',jeepb:'v_jeep',tanque:'v_tanque',heli:'v_heli',pesado:'v_pesado',arti:'v_arti',cohetes:'v_cohetes'};
 const ELITE=['franco','comando','sargento','desertor'];
-const SPD={recluta:['Ráfaga de 2 balas','Ráfaga de 3 balas','Granada de mano cada 10 s'],granadero:['Explosión +20 % de radio','+40 % de radio','Granada de racimo (3 explosiones)'],medico:['Cura +25 %','Cura +50 %','Revive 1 caído por combate'],ametrallador:['Trípode: +15 % de cadencia quieto','+30 % de cadencia quieto','Balas perforantes (2 robots)'],franco:['15 % de crítico ×3','25 % de crítico ×3','Prioriza torretas y jefe; 35 % de crítico'],bazuca:['+25 % de daño a murallas','Cohete doble','+50 % a murallas y al jefe'],zapador:['+25 % de daño a murallas','Desarma 1 mina más en el buscaminas','+60 % a murallas y desarma 2 minas más'],comando:['Camuflaje 3 s al empezar','Camuflaje 6 s','Cuchillo: ×2 de daño de cerca'],sargento:['Arenga: +5 % de daño cercano','+10 %','+15 % y +10 % de velocidad'],desertor:['Escudo de energía 60','Escudo 120','Escudo 180 y devuelve 20 % del daño'],
- jeep:['+15 % de velocidad y cadencia','+30 %','+45 %'],jeepb:['Frena a los robots que acierta','Frenado más fuerte','Frenado máximo'],tanque:['Fragmentación: +25 % de radio','+50 % de radio','+75 % de radio'],heli:['Contra el jefe ×1,75','×2','×2,25'],pesado:['Blindaje reactivo: anula 1 golpe fuerte','Anula 2','Anula 3'],arti:['Bombardeo triple cada 20 s','Cada 17 s','Cada 15 s'],cohetes:['Ráfaga de 5 cohetes','Ráfaga de 6','Ráfaga de 8']};
+const SPD={recluta:['Ráfaga de 2 balas','Ráfaga de 3 balas','Granada de mano cada 10 s'],granadero:['Explosión +20 % de radio','+40 % de radio','Granada de racimo (3 explosiones)'],medico:['Cura +25 %','Cura +50 %','Revive 1 caído por combate'],ametrallador:['Trípode: +15 % de cadencia quieto','+30 % de cadencia quieto','Balas perforantes (2 Metalos)'],franco:['15 % de crítico ×3','25 % de crítico ×3','Prioriza torretas y jefe; 35 % de crítico'],bazuca:['+25 % de daño a murallas','Cohete doble','+50 % a murallas y al jefe'],zapador:['+25 % de daño a murallas','Desarma 1 mina más en el buscaminas','+60 % a murallas y desarma 2 minas más'],comando:['Camuflaje 3 s al empezar','Camuflaje 6 s','Cuchillo: ×2 de daño de cerca'],sargento:['Arenga: +5 % de daño cercano','+10 %','+15 % y +10 % de velocidad'],desertor:['Escudo de energía 60','Escudo 120','Escudo 180 y devuelve 20 % del daño'],
+ jeep:['+15 % de velocidad y cadencia','+30 %','+45 %'],jeepb:['Frena a los Metalos que acierta','Frenado más fuerte','Frenado máximo'],tanque:['Fragmentación: +25 % de radio','+50 % de radio','+75 % de radio'],heli:['Contra el jefe ×1,75','×2','×2,25'],pesado:['Blindaje reactivo: anula 1 golpe fuerte','Anula 2','Anula 3'],arti:['Bombardeo triple cada 20 s','Cada 17 s','Cada 15 s'],cohetes:['Ráfaga de 5 cohetes','Ráfaga de 6','Ráfaga de 8']};
 const BR={a:['Armadura','arm_armor',['+15 % de vida','+30 % de vida, −10 % de daño recibido','+50 % de vida, −20 % de daño recibido']],w:['Arma','arm_weapon',['+15 % de daño','+30 % de daño, +10 % de cadencia','+50 % de daño, +20 % de cadencia, +10 % de alcance']],s:['Especial','arm_special',null]};
 const BRV={a:['Blindaje','arm_plate',['+20 % de vida','+40 % de vida','+70 % de vida y se repara']],w:['Armamento','arm_gun',['+15 % de daño','+30 % de daño','+50 % de daño y +15 % de alcance']],s:['Especial','arm_special',null]};
 const armCost=(ty,lv)=>ARMV[ty]?[30,65,110][lv]:ELITE.includes(ty)?[30,70,120][lv]:[20,45,80][lv];
@@ -245,16 +245,16 @@ function armory(back,sel){
 
 const HQIC={res:'rifles',bot:'wrench',ent:'shield',caja:'coinr',ing:'gate'};
 const TUT=[
- ['Tu misión',`${'<img class="tile" src="assets/t_salida.png" alt="">'}<p>Una <b>operación</b> son <b>3 vueltas</b> al tablero. Cada vuelta termina asaltando un fuerte robot; el último tiene al jefe <b>Aplanadora</b>.</p><p class="note">Reclutás soldados, juntás mejoras y monedas, y llegás al asalto con el mejor pelotón que puedas.</p>`],
+ ['Tu misión',`${'<img class="tile" src="assets/t_salida.png" alt="">'}<p>Una <b>operación</b> son <b>3 vueltas</b> al tablero. Cada vuelta termina asaltando un fuerte Metalo; el último tiene al jefe <b>Aplanadora</b>.</p><p class="note">Reclutás soldados, juntás mejoras y monedas, y llegás al asalto con el mejor pelotón que puedas.</p>`],
  ['Los dados',`<div class="row" style="justify-content:center;gap:10px"><img src="assets/d3.png" alt="" style="width:64px"><img src="assets/d5.png" alt="" style="width:64px"></div><p>Cada turno tirás <b>2 dados</b> y <b>elegís uno</b>. El tablero te marca adónde llegarías con cada uno: pensá qué casilla te conviene.</p><p class="note">Si salen dos iguales y usás ese número, tirás de nuevo. Podés volver a tirar por 15 monedas.</p>`],
  ['Las casillas',`<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${['cuartel','arsenal','taller','minas','emboscada','evento'].map(t=>`<img src="assets/t_${t}.png" alt="" style="width:56px">`).join('')}</div><p><b>Cuartel</b>: garra para reclutar (¡+1 intento si caés justo!). <b>Arsenal</b> y <b>Taller</b>: mejoras para todo el pelotón. <b>Minas</b>: minijuego buscaminas. <b>Emboscada</b>: combate corto con riesgo. <b>Evento</b>: sorpresas buenas y malas.</p>`],
- ['La garra',`<p>Arrastrá el dedo en la franja de abajo para mover la garra y <b>soltá</b> para que baje. Agarra de 1 a 3 cápsulas.</p><p>Cada cápsula guarda un soldado: <b style="color:#5cc15c">verde</b> básico, <b style="color:#5aa0ff">azul</b> mejor, <b style="color:#ffc531">dorada</b> el mejor. Las <b>granadas</b> sacuden el montón y los <b>robots</b> no dan nada.</p><p class="note">Una bola solo cuenta si la garra la lleva hasta la salida.</p>`],
- ['El asalto',`<p>Tu pelotón pelea solo. Vos ayudás: <b>tocá el campo</b> para pedir un <b>ataque aéreo</b> (se recarga en 8 s) y usá <b>¡Carga!</b> una vez por asalto.</p><p>Los <b>médicos</b> curan, los <b>granaderos</b> rompen murallas y los vehículos del Taller pelean a tu lado.</p><p class="note">Cuidado con el <b>Robot rival</b>: mejora sus fuertes y te roba monedas si cae donde estás. Ganar operaciones desbloquea soldados y medallas para el Cuartel general.</p>`]];
+ ['La garra',`<p>Arrastrá el dedo en la franja de abajo para mover la garra y <b>soltá</b> para que baje. Agarra de 1 a 3 cápsulas.</p><p>Cada cápsula guarda un soldado: <b style="color:#5cc15c">verde</b> básico, <b style="color:#5aa0ff">azul</b> mejor, <b style="color:#ffc531">dorada</b> el mejor. Las <b>granadas</b> sacuden el montón y los <b>Metalos</b> no dan nada.</p><p class="note">Una bola solo cuenta si la garra la lleva hasta la salida.</p>`],
+ ['El asalto',`<p>Tu pelotón pelea solo. Vos ayudás: <b>tocá el campo</b> para pedir un <b>ataque aéreo</b> (se recarga en 8 s) y usá <b>¡Carga!</b> una vez por asalto.</p><p>Los <b>médicos</b> curan, los <b>granaderos</b> rompen murallas y los vehículos del Taller pelean a tu lado.</p><p class="note">Cuidado con el <b>Metalo rival</b>: mejora sus fuertes y te roba monedas si cae donde estás. Ganar operaciones desbloquea soldados y medallas para el Cuartel general.</p>`]];
 function tutorial(done,i=0){const last=i===TUT.length-1,t=TUT[i];
  card(`<h1>${t[0]}</h1>${t[1]}<p class="note">${i+1} de ${TUT.length}</p><div class="row">${last?btn(0,'¡A jugar!','main'):btn(0,'Siguiente','main')}${last?'':btn(1,'Saltar','')}</div>`,
  [()=>{if(last){store.set('tut',true);hide();done()}else tutorial(done,i+1)},()=>{store.set('tut',true);hide();done()}])}
-function showIntro(){card(`<img class="logo" src="assets/ui_logo.png" alt="GARRA DE GUERRA"><img class="banner" src="assets/ui_banner.png" alt="">
- <p class="note">Tirás 2 dados y usás 1. Tres vueltas al tablero; cada vuelta termina asaltando un fuerte. La garra y el asalto son los reales.</p>
+function showIntro(){card(`<img class="logo" src="assets/ui_logo.png" alt="CLAWS OF WAR"><img class="banner" src="assets/ui_banner.png" alt="">
+ <p class="note"><b>Humanos contra Metalos.</b> Tirás 2 dados y usás 1. Tres vueltas al tablero; cada vuelta termina asaltando un fuerte. La garra y el asalto son los reales.</p>
  <h2>Elegí tu general</h2><div class="gens">
  ${btn(0,`<img src="assets/gen_dinamita.png" alt="">Generala Dinamita`,'','Explosivos más fuertes')}
  ${btn(1,`<img src="assets/gen_suerte.png" alt="">Coronel Suerte`,'','1 tirada gratis por vuelta')}
@@ -349,19 +349,19 @@ function miniMines(done){
  window.__mines={reward,cells:()=>cells,dig,flag,get over(){return over},get safeLeft(){return safeLeft},C,R};
  render()}
 function ambush(done){const lap=S.lap,P=power();
- card(`${tileImg('emboscada')}<h1>¡Emboscada!</h1><p>Robots salen de las dunas: <b>pelea corta</b>. Podés usar ataque aéreo y la carga.</p>${rivNote(1)}<p class="note">Si ganás: +30 monedas, un prisionero se une y el rival pierde una mejora. Si perdés: algunos caídos.</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{
+ card(`${tileImg('emboscada')}<h1>¡Emboscada!</h1><p>Metalos salen de las dunas: <b>pelea corta</b>. Podés usar ataque aéreo y la carga.</p>${rivNote(1)}<p class="note">Si ganás: +30 monedas, un prisionero se une y el rival pierde una mejora. Si perdés: algunos caídos.</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{
   const buff=clamp(power(0,1)/RAWP(),1,1.25+.04*hq('ent'));
   subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,amb:lap,veh:S.veh,vehs:allVeh(),airs:airsNow(),hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e*armMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w*armMods(1).w,imul:[0,.8,.45,.28][lap]*armMods(1).i,canRevive:false},m=>{
    S.hpm=1;const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.4).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
    if(m.win){S.coins+=30;rivDown(1);const c=capsule();addSoldier(c.ty);card(`${tileImg('emboscada')}<h1>¡Emboscada rechazada!</h1><p>+30 monedas y un prisionero se une:</p><div class="got">${bustSpan(c.ty,c.c)}</div>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])}
-   else card(`${tileImg('emboscada')}<h1>Emboscada</h1><p>Los robots escaparon.</p>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])})}])}
+   else card(`${tileImg('emboscada')}<h1>Emboscada</h1><p>Los Metalos escaparon.</p>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])})}])}
 const EVENTS=[
  {n:'Camión abandonado',d:'Un camión volcado en la ruta. Puede tener provisiones… o una trampa.',o:[['Revisarlo','50 %: +45 monedas · 50 %: perdés 1 soldado',()=>Math.random()<.5?(S.coins+=45,'¡Provisiones! +45 monedas'):((s=>s?`¡Trampa! Tu ${TY[s.ty].n} queda fuera de combate`:'¡Trampa! Pero no había nadie')(loseSoldier()))],['Seguir de largo','Nada pasa',()=>'Seguís viaje.']]},
- {n:'Robot desertor',d:'Un robot de hojalata quiere cambiar de bando.',o:[['Contratarlo (25 monedas)','Se une un Robot desertor',()=>S.coins>=25?(S.coins-=25,addSoldier('desertor'),'Se une un Robot desertor'):'No te alcanzan las monedas'],['Desarmarlo','+15 monedas en chatarra',()=>(S.coins+=15,'+15 monedas')]]},
+ {n:'Metalo desertor',d:'Un Metalo de hojalata quiere cambiar de bando.',o:[['Contratarlo (25 monedas)','Se une un Metalo desertor',()=>S.coins>=25?(S.coins-=25,addSoldier('desertor'),'Se une un Metalo desertor'):'No te alcanzan las monedas'],['Desarmarlo','+15 monedas en chatarra',()=>(S.coins+=15,'+15 monedas')]]},
  {n:'Apuesta del sargento',d:'El sargento apuesta a que no le ganás a los dados.',o:[['Apostar 20','50 %: ganás 50 · 50 %: perdés 20',()=>S.coins<20?'No te alcanzan las monedas':Math.random()<.5?(S.coins+=30,'¡Ganaste! +30 netas'):(S.coins-=20,'Perdiste 20 monedas')],['No apostar','',()=>'El sargento se ríe.']]},
  {n:'Cajón de cápsulas',d:'Un cajón con una cápsula azul sellada.',o:[['Comprarlo (35 monedas)','Soldado raro seguro',()=>S.coins>=35?(S.coins-=35,(t=>(addSoldier(t),`Se une un ${TY[t].n}`))(pc('azul'))):'No te alcanzan las monedas'],['Dejarlo','',()=>'Seguís.']]},
- {n:'Atajo por las dunas',d:'Un atajo que adelanta 3 casillas, pero es zona de robots.',o:[['Tomar el atajo','Avanzás 3 · 35 %: perdés 1 soldado',()=>{const hurt=Math.random()<.35;const s=hurt?loseSoldier():null;S.shortcut=3;return hurt&&s?`Avanzás, pero tu ${TY[s.ty].n} queda fuera de combate`:'¡Atajo despejado!'}],['Ir por el camino','',()=>'Sin riesgos.']]}];
+ {n:'Atajo por las dunas',d:'Un atajo que adelanta 3 casillas, pero es zona de Metalos.',o:[['Tomar el atajo','Avanzás 3 · 35 %: perdés 1 soldado',()=>{const hurt=Math.random()<.35;const s=hurt?loseSoldier():null;S.shortcut=3;return hurt&&s?`Avanzás, pero tu ${TY[s.ty].n} queda fuera de combate`:'¡Atajo despejado!'}],['Ir por el camino','',()=>'Sin riesgos.']]}];
 // ---------- Sucesos automáticos (ventajas y desventajas) ----------
 const hurtMsg=()=>{const l=loseSoldier();return l?`Tu ${TY[l.ty].n} queda fuera de combate.`:'Por suerte no había nadie.'};
 const AUTO=[
@@ -374,13 +374,13 @@ const AUTO=[
  {n:'Saqueadores',pos:false,p:['camino','evento'],d:'Bandidos te roban parte de las provisiones.',f:()=>{const l=Math.max(10,Math.round(S.coins*.25));const r=Math.min(S.coins,l);S.coins-=r;return `Perdés <b>${r} monedas</b>.`}},
  {n:'Mapa del tesoro',pos:true,p:['evento'],d:'Un mapa viejo lleva a un baúl enterrado.',f:()=>{S.coins+=50;return 'Ganás <b>50 monedas</b>.'}},
  {n:'Médico de campaña',pos:true,p:['evento'],d:'Un médico vuelve a poner en pie a todos.',f:()=>{S.hpm=Math.max(S.hpm,1);return '<b>Se curan los efectos negativos</b> de salud.'}},
- {n:'Escuadrón del rival',pos:false,p:['camino','evento'],d:'¡Una patrulla robot te sorprende! <b>Hay que pelear.</b>',f:null,fight:true},
- {n:'Sabotaje al rival',pos:true,p:['camino','evento','cielo'],d:'Tus soldados sabotean el taller del robot rival.',f:()=>{const n=rivDown(2);return n?`El rival pierde <b>${n} mejora${n>1?'s':''}</b>.`:'El rival no tenía mejoras, pero escapa asustado.'}},
- {n:'Espía robot',pos:false,p:['camino','evento'],d:'Un espía de hojalata roba planos y se los lleva al rival.',f:()=>{const k=rivUp();return k?`El rival gana <b>${RUP[k]} +1</b>.`:'El rival ya está al máximo.'}},
+ {n:'Escuadrón del rival',pos:false,p:['camino','evento'],d:'¡Una patrulla Metalo te sorprende! <b>Hay que pelear.</b>',f:null,fight:true},
+ {n:'Sabotaje al rival',pos:true,p:['camino','evento','cielo'],d:'Tus soldados sabotean el taller del Metalo rival.',f:()=>{const n=rivDown(2);return n?`El rival pierde <b>${n} mejora${n>1?'s':''}</b>.`:'El rival no tenía mejoras, pero escapa asustado.'}},
+ {n:'Espía Metalo',pos:false,p:['camino','evento'],d:'Un espía de hojalata roba planos y se los lleva al rival.',f:()=>{const k=rivUp();return k?`El rival gana <b>${RUP[k]} +1</b>.`:'El rival ya está al máximo.'}},
  {n:'Prisioneros liberados',pos:true,p:['evento'],d:'Liberás a un grupo de prisioneros.',f:()=>{const c=capsule();addSoldier(c.ty);return `Se une un <b>${TY[c.ty].n}</b>.`}},
  {n:'Refuerzos en paracaídas',pos:true,p:['cielo'],d:'Un avión amigo suelta refuerzos.',f:()=>{const t=Math.random()<.3?pc('azul'):pc('verde');addSoldier(t);return `Se une un <b>${TY[t].n}</b>.`}},
  {n:'Lluvia de suministros',pos:true,p:['cielo'],d:'Cajas caen del cielo cerca del pelotón.',f:()=>{S.coins+=40;return 'Ganás <b>40 monedas</b>.'}},
- {n:'Bombardeo enemigo',pos:false,p:['cielo'],d:'Aviones robot bombardean la zona. <b>La salud baja 25 %</b> en el próximo combate.',f:()=>{S.hpm=clamp(S.hpm*.75,.5,1.5)}},
+ {n:'Bombardeo enemigo',pos:false,p:['cielo'],d:'Aviones Metalo bombardean la zona. <b>La salud baja 25 %</b> en el próximo combate.',f:()=>{S.hpm=clamp(S.hpm*.75,.5,1.5)}},
  {n:'Avión de reconocimiento',pos:true,p:['cielo','evento'],d:'Mapean el terreno enemigo. <b>La próxima fortificación es gratis.</b>',f:()=>{S.freeFort=true}},
  {n:'Viento a favor',pos:true,p:['cielo'],d:'Los aviones despejan el camino. <b>¡Ganás un turno extra!</b>',f:()=>{S.extra=true}}
 ];
@@ -413,7 +413,7 @@ const SHOP=[
  {id:'garra',n:'Intento extra de garra',d:'Para tu próxima visita al Cuartel',c:20,lap:1,buy:()=>{S.clawB=(S.clawB||0)+1}},
  {id:'botiquin',n:'Botiquín',d:'+25 % de salud en el próximo combate',c:25,lap:1,ok:()=>S.hpm<1.5,buy:()=>{S.hpm=Math.min(1.5,S.hpm*1.25)}},
  {id:'azul',n:'Cápsula azul',d:'Un soldado raro',c:45,lap:2,buy:()=>addSoldier(pc('azul'))},
- {id:'desertor',n:'Robot desertor',d:'Robot de nuestro lado: duro y con cañón',c:40,lap:2,buy:()=>addSoldier('desertor')},
+ {id:'desertor',n:'Metalo desertor',d:'Robot de nuestro lado: duro y con cañón',c:40,lap:2,buy:()=>addSoldier('desertor')},
  {id:'napalm',n:'Ataque: Napalm',d:'Incendia una zona 4 s',c:60,lap:2,ok:()=>!S.airs.includes('napalm'),buy:()=>S.airs.push('napalm')},
  {id:'missile',n:'Ataque: Misiles',d:'3 misiles a los enemigos más duros',c:55,lap:2,ok:()=>S.lap<3&&!S.airs.includes('missile'),buy:()=>S.airs.push('missile')},
  {id:'v_jeep',n:'Jeep blindado',d:'Ametralladora doble, rápido',c:55,lap:2,veh:'jeepb'},
@@ -427,7 +427,7 @@ function shopOk(it){if(it.veh)return allVeh().length<3&&!allVeh().includes(it.ve
 function openShop(){SND.click();const L=SHOP.filter(it=>it.lap<=S.lap&&!(it.id==='missile'&&S.lap>=3)),nx=SHOP.filter(it=>it.lap===S.lap+1);
  card(`<h1>Tienda</h1><p>Tenés <b>${S.coins}</b> monedas · Soldados ${S.squad.length} · Vehículos ${allVeh().length}/3</p><div class="col">${L.map((it,i)=>btn(i,`<img src="assets/shop_${it.id}.png" alt="" style="width:54px;height:54px;vertical-align:middle;margin-right:10px;float:left">${it.n} · ${it.c} 🪙`,'shopi',it.d+(shopOk(it)?'':' · ya lo tenés / tope'),S.coins<it.c||!shopOk(it))).join('')}${btn(L.length,'Cerrar','ok')}</div>${nx.length?`<p class="note">En la vuelta ${S.lap+1}: ${nx.map(i=>i.n).join(', ')}.</p>`:''}`,
   [...L.map(it=>()=>{if(S.coins<it.c||!shopOk(it))return;S.coins-=it.c;if(it.veh)S.vehs.push(it.veh);else it.buy();SND.coin();toast(`Compraste: ${it.n}`,'#ffc531');openShop()}),()=>hide()])}
-const LAPU={2:['Ataque aéreo: <b>Bombardeo en alfombra</b> (gratis)','Tienda: cápsula azul, robot desertor, jeep, napalm y misiles'],3:['Ataque aéreo: <b>Misiles guiados</b> (gratis)','Tienda: cápsula dorada, tanque, helicóptero, artillería, lanzacohetes y tanque pesado','Al final de esta vuelta: <b>batalla final contra el jefe</b>']};
+const LAPU={2:['Ataque aéreo: <b>Bombardeo en alfombra</b> (gratis)','Tienda: cápsula azul, Metalo desertor, jeep, napalm y misiles'],3:['Ataque aéreo: <b>Misiles guiados</b> (gratis)','Tienda: cápsula dorada, tanque, helicóptero, artillería, lanzacohetes y tanque pesado','Al final de esta vuelta: <b>batalla final contra el jefe</b>']};
 function lapUnlock(cb){SND.win();confetti();card(`<h1>¡Vuelta ${S.lap}!</h1><p>${ZNAME[S.zone]} · desbloqueaste:</p><div class="col" style="text-align:left">${(LAPU[S.lap]||[]).map(x=>`<p>✔ ${x}</p>`).join('')}</div><div class="row">${btn(0,'¡Vamos!','main')}</div>`,[()=>{hide();cb()}])}
 // ---------- Garra ----------
 function claw(lv,done,exact){const tries=(lv>=2?2:1)+(has('garra')?1:0)+(exact?1:0)+(S.clawB||0);S.clawB=0;S.stats.claw++;
@@ -451,7 +451,7 @@ function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=
    SND.win();confetti();card(`<img class="banner" src="assets/r_chest.png" alt="" style="width:110px;display:block;margin:0 auto"><h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
     [()=>{const t=pc('dorada');addSoldier(t);next()},()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.2;toast(`${TAGN[g]} +20 %`,'#ffc531');next()},()=>{S.freeFort=true;next()}]);
    const next=()=>{hide();S.lap++;S.adReroll=true;S.luckRe=true;escalate();lapUnlock(cont)}})};
- card(`<h1>${FORTN[lap]}</h1><p>${lap===3?`Todo tu ejército (${Math.min(15,S.squad.length)} soldados${allVeh().length?' + '+allVeh().length+' vehículo'+(allVeh().length>1?'s':''):''}) contra el jefe robot. <b>Vida del jefe ×${bossM().toFixed(2)}</b> por las mejoras del rival y de tu Armería.`:`Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.`}</p>${bars(P,F)}${rivNote()}${armNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
+ card(`<h1>${FORTN[lap]}</h1><p>${lap===3?`Todo tu ejército (${Math.min(15,S.squad.length)} soldados${allVeh().length?' + '+allVeh().length+' vehículo'+(allVeh().length>1?'s':''):''}) contra el jefe Metalo. <b>Vida del jefe ×${bossM().toFixed(2)}</b> por las mejoras del rival y de tu Armería.`:`Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.`}</p>${bars(P,F)}${rivNote()}${armNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
 function finish(win){if(win){SND.win();confetti()}else SND.lose();const medals=(win?3:S.lap-1)*10+S.squad.length+Math.floor(S.coins/10);S.medals=medals;
  const before=unlocked();OPS++;store.set('ops',OPS);const nuevos=unlocked().filter(t=>!before.includes(t));addMed(medals);
  const show=doubled=>card(`<img src="assets/${win?'r_trophy':'r_skull'}.png" alt="" style="width:110px;display:block;margin:0 auto"><h1>${win?'¡Operación cumplida!':'Operación terminada'}</h1><p>${win?'Conquistaste los tres fuertes.':`Llegaste a la vuelta ${S.lap}.`}</p><p>Medallas ganadas: <b>${medals*(doubled?2:1)}</b>${doubled?' (duplicadas)':''} · Total: <b>${MED}</b></p><p class="note">Soldados: ${S.squad.length} · Turnos: ${S.stats.turns}</p>${nuevos.length?`<h2>¡Soldado nuevo desbloqueado!</h2><div class="got">${nuevos.map(t=>bustSpan(t,CAPS.dorada.includes(t)?'dorada':CAPS.azul.includes(t)?'azul':'verde')).join('')}</div><p class="note">Ya puede aparecer en la garra y en el tablero.</p>`:''}<div class="row">${doubled?'':btn(0,'Duplicar medallas','','viendo un anuncio (simulado)')}${btn(1,'Cuartel general','','Gastá tus medallas')}${btn(2,'Nueva operación','main')}</div>`,
@@ -459,9 +459,9 @@ function finish(win){if(win){SND.win();confetti()}else SND.lose();const medals=(
  show(false)}
 
 // ---------- Escalada: patrulla y minas nuevas ----------
-function escalate(){if(S.lap===2)toast('El robot rival acelera el paso','#ff8a7a');
+function escalate(){if(S.lap===2)toast('El Metalo rival acelera el paso','#ff8a7a');
  if(S.lap===3){const cand=S.tiles.map((x,i)=>i).filter(i=>['suministros','evento'].includes(S.tiles[i].t)&&i!==S.pos);S.mines=shuffle(cand).slice(0,2);toast('¡El enemigo sembró minas nuevas!','#ff8a7a')}}
-// ---------- Robot rival: recorre el tablero y mejora a los robots de los fuertes ----------
+// ---------- Metalo rival: recorre el tablero y mejora a los Metalos de los fuertes ----------
 const RUP={a:'Potencia',b:'Blindaje',g:'Guarnición'},RMAX={a:6,b:6,g:4},RCOL={a:'#ff9a5a',b:'#9fd8ff',g:'#ffe27a'};
 const rivTot=()=>S.patrol.up.a+S.patrol.up.b+S.patrol.up.g;
 function rivUp(k){const u=S.patrol.up;if(!k||u[k]>=RMAX[k]){const o=Object.keys(u).filter(x=>u[x]<RMAX[x]);if(!o.length)return null;if(!k||u[k]>=RMAX[k])k=pick(o)}u[k]++;return k}
@@ -471,18 +471,18 @@ const DIFA={cap:60,e:.9,w:.5,g:3,i:.2,boss:1.2};
 const armTot=()=>{const ks=new Set([...S.squad.map(s=>s.ty),...allVeh()]);let n=0;for(const k of ks){const u=armL(k);n+=u.a+u.w+u.s}return n};
 const armX=()=>Math.min(1,armTot()/DIFA.cap);
 const armMods=half=>{const x=armX()*(half?.5:1);return{e:1+DIFA.e*x,w:1+DIFA.w*x,g:half?0:Math.round(DIFA.g*x),i:1-DIFA.i*x,b:1+DIFA.boss*x}};
-const armNote=()=>{const x=armX();if(x<.05)return'';const m=armMods();return`<p class="note">Tus mejoras de Armería (nivel ${armTot()}) hacen al enemigo más duro: robots +${Math.round((m.e-1)*100)} % de fuerza.</p>`};
+const armNote=()=>{const x=armX();if(x<.05)return'';const m=armMods();return`<p class="note">Tus mejoras de Armería (nivel ${armTot()}) hacen al enemigo más duro: Metalos +${Math.round((m.e-1)*100)} % de fuerza.</p>`};
 function rivMods(half){const u=S.patrol.up,h=half?.5:1;return{e:1+.03*u.a*h,w:1+.04*u.b*h,g:half?0:Math.floor(u.g/2)}}
-function rivNote(half){const u=S.patrol.up;if(!rivTot())return'<p class="note">Robot rival: sin mejoras todavía.</p>';const m=rivMods(half);return`<p class="note">Robot rival (nivel ${rivTot()}): robots +${Math.round((m.e-1)*100)} % de fuerza, murallas +${Math.round((m.w-1)*100)} %${m.g?`, +${m.g} en la guarnición`:''}.</p>`}
+function rivNote(half){const u=S.patrol.up;if(!rivTot())return'<p class="note">Metalo rival: sin mejoras todavía.</p>';const m=rivMods(half);return`<p class="note">Metalo rival (nivel ${rivTot()}): Metalos +${Math.round((m.e-1)*100)} % de fuerza, murallas +${Math.round((m.w-1)*100)} %${m.g?`, +${m.g} en la guarnición`:''}.</p>`}
 function rivLand(p){const T=S.tiles[p],t=T.t,P=S.patrol;if(t==='salida')return;
  if(TILES[t].up&&T.lv>1){toast('Tu fortificación frenó al rival','#9fd8ff');P.flash=1;return}
  let k=null,down=0;
  if(t==='arsenal')k=rivUp('a');else if(t==='cuartel'||t==='paracaidistas')k=rivUp('g');else if(t==='taller')k=rivUp('b');else if(t==='mando')k=rivUp();
  else if((t==='suministros'&&Math.random()<.45)||(t==='evento'&&Math.random()<.5))k=rivUp();
  else if(t==='minas')down=rivDown(1);
- if(k){toast(`Robot rival: ${RUP[k]} +1`,RCOL[k]);P.flash=1}
+ if(k){toast(`Metalo rival: ${RUP[k]} +1`,RCOL[k]);P.flash=1}
  else if(down){toast('¡El rival pisó una mina y pierde una mejora!','#9fd8ff');P.flash=1}}
-function patrolMove(cb){const n=ri(1,S.lap>=2?6:5);toast(`Robot rival avanza ${n}`,'#ff8a7a',W/2,372);S.patrol.hop={route:pass(S.patrol.pos,n),i:0,t:0,cb}}
+function patrolMove(cb){const n=ri(1,S.lap>=2?6:5);toast(`Metalo rival avanza ${n}`,'#ff8a7a',W/2,372);S.patrol.hop={route:pass(S.patrol.pos,n),i:0,t:0,cb}}
 function patrolStep(p,last){S.patrol.pos=p;if(!last)return;
  if(p===S.pos){const loss=Math.max(8,Math.round(S.coins*.2));const real=Math.min(loss,S.coins);S.coins-=real;toast(`¡El rival te robó ${real} monedas!`,'#ff8a7a');S.patrol.flash=1}
  rivLand(p)}
@@ -565,8 +565,8 @@ function drawHUD(t){rr(10,10,W-20,128,18);ctx.fillStyle='rgba(27,26,18,.86)';ctx
   if(+r>1)txt('★'.repeat(+r-1),x,y-22,13,'#ffc531','center',FONT,800,'#1b1a12');if(grp[key]>1)txt('×'+grp[key],x+17,y+15,15,'#fff','center',FONT,800,'#1b1a12')});
  if(!S.squad.length)txt('Sin soldados',168,112,18,'#e5484d','left');
  rr(10,150,440,64,14);ctx.fillStyle='rgba(27,26,18,.86)';ctx.fill();txt(`Vuelta ${S.lap}/3`,26,182,28,'#fff','left',STENCIL,400);txt('→ '+FORTN[S.lap],196,183,19,'#ffe9a8','left',FONT,800);
- // robot rival
- {const u=S.patrol.up;rr(10,222,700,54,14);ctx.fillStyle='rgba(60,18,16,.88)';ctx.fill();ctx.drawImage(IM.patrulla,18,226,46*asp('patrulla'),46);txt('ROBOT RIVAL',96,249,19,'#ff8a7a','left',STENCIL,400);
+ // Metalo rival
+ {const u=S.patrol.up;rr(10,222,700,54,14);ctx.fillStyle='rgba(60,18,16,.88)';ctx.fill();ctx.drawImage(IM.patrulla,18,226,46*asp('patrulla'),46);txt('METALO RIVAL',96,249,19,'#ff8a7a','left',STENCIL,400);
   ['a','b','g'].forEach((k,i)=>{const x=250+i*152;txt(RUP[k],x,240,16,RCOL[k],'left',FONT,800);for(let q=0;q<RMAX[k];q++){ctx.fillStyle=q<u[k]?RCOL[k]:'rgba(255,255,255,.15)';ctx.beginPath();ctx.arc(x+8+q*18,262,6,0,TAU);ctx.fill()}})}
  // botón fortificar
  const b=BTN.fort;rr(b.x,b.y,b.w,b.h,14);ctx.fillStyle=fortMode?'#ffc531':'rgba(27,26,18,.86)';ctx.fill();txt(fortMode?'Tocá una casilla':`Fortificar${S.freeFort?' (gratis)':''}`,b.x+b.w/2,b.y+b.h/2,21,fortMode?'#2b2416':'#ffc531')}

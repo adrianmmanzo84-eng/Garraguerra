@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>GARRA DE GUERRA – prototipo de la garra</title>
+<title>CLAWS OF WAR – prototipo de la garra</title>
 <meta name="claude:search" content="Prototipo jugable de una máquina de garra con física real para un juego casual de ejército de caricatura. Se mueve la garra con el dedo en una franja de control, se suelta para bajar y se intenta sacar cápsulas con soldaditos, cajas de monedas y granadas por la boca de salida. Incluye mejoras de la garra para probar y una pantalla de resultados por visita.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -208,7 +208,7 @@ function slipCheck(){
 function bounceBack(o){Body.setPosition(o,{x:rnd(420,640),y:rnd(230,300)});Body.setVelocity(o,{x:0,y:0});Body.setAngularVelocity(o,0);say('Rebote: no cuenta',115,820,'#c9c9c9',24,.9);puff(115,860,'#999',8)}
 function collect(b){
  Composite.remove(world,b);objs=objs.filter(x=>x!==b);claw.held=claw.held.filter(x=>x!==b);claw.assist.filter(a=>a.b===b).forEach(a=>Composite.remove(world,a.c));claw.assist=claw.assist.filter(a=>a.b!==b);const p=b.plugin,v=game.v;
- if(p.k==='cap'&&p.cap==='chatarra'){say('¡Era un robot!',115,820,'#ff8a7a',32);puff(115,860,'#c0504a',14);tone(160,.3,'sawtooth',.06,.5);return}
+ if(p.k==='cap'&&p.cap==='chatarra'){say('¡Era un Metalo!',115,820,'#ff8a7a',32);puff(115,860,'#c0504a',14);tone(160,.3,'sawtooth',.06,.5);return}
  if(!v.curPrize){v.curPrize=true;v.prized++}
  if(p.k==='cap'){game.squad[p.ty]=(game.squad[p.ty]||0)+1;v.got.push(p.ty);reveals.push({ty:p.ty,cap:p.cap,t:0});fanfare(p.cap==='dorada'?4:p.cap==='azul'?3:2);vib(p.cap==='dorada'?80:30);puff(115,860,CAP[p.cap].c,18);
   const n=game.squad[p.ty];if(n%3===0)setTimeout(()=>say(`¡Ascenso! ${TY[p.ty].n} ${'★'.repeat(Math.min(3,1+Math.floor(Math.log(n)/Math.log(3))))}`,W/2,640,'#ffc531',36,1.6),900)}
@@ -354,7 +354,7 @@ function hideOv(){ov.classList.remove('on');ov.innerHTML=''}
 function card(h){ov.innerHTML=`<div class="card">${h}</div>`;ov.classList.add('on');const b=ov.querySelector('.big');b&&b.focus({preventScroll:true})}
 function icons(list){return`<div class="got">${list.map(t=>`<span><canvas width="96" height="96" data-ty="${t}"></canvas>${TY[t].n}</span>`).join('')}</div>`}
 function paintIcons(){ov.querySelectorAll('canvas[data-ty]').forEach(c=>head(c.getContext('2d'),48,52,32,c.dataset.ty))}
-function showIntro(){card(`<h1>GARRA DE GUERRA</h1><p>Prototipo · Fase 0: solo la máquina de garra</p>
+function showIntro(){card(`<h1>CLAWS OF WAR</h1><p>Prototipo · Fase 0: solo la máquina de garra</p>
  <ul><li>Arrastrá el dedo en la franja de abajo para mover la garra.</li><li>Soltá y baja abierta; tocá el botón <b>CERRAR</b> cuando quieras cerrar la pinza.</li><li>Lo que cae en <b>SALIDA</b> se une a tu pelotón. Las granadas explotan y empujan cápsulas hacia la salida.</li><li>3 intentos por visita; con ⚙ probás las mejoras.</li></ul>
  <p class="note">Qué evaluar: ¿dan ganas de un intento más? ¿Se siente habilidad o trampa? Teclado: flechas y Espacio.</p>
  <button class="big" data-act="start">Empezar</button>`)}
