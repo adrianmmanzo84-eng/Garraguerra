@@ -99,7 +99,7 @@ const TALLER=['jeep','tanque','heli'];
 const allVeh=()=>[S.veh,...(S.vehs||[])].filter(Boolean).slice(0,3);
 const AIRN={bomb:'Bomba',carpet:'Bombardeo en alfombra',missile:'Misiles guiados',napalm:'Napalm'};
 const airsNow=()=>['bomb','carpet','missile','napalm'].filter(k=>k==='bomb'||(k==='carpet'&&S.lap>=2)||(k==='missile'&&S.lap>=3)||(S.airs||[]).includes(k));
-const bossM=()=>1+.07*rivTot();
+const bossM=()=>(1+.07*rivTot())*armMods().b;
 const TILES={
  salida:{n:'Salida',d:'Al pasar: +20 monedas y asalto al fuerte'},
  cuartel:{n:'Cuartel',d:'Jugás la garra al pasar; si caés justo, +2 intentos',up:true,lv:['3 intentos','4 intentos','5 intentos']},
@@ -351,7 +351,7 @@ function miniMines(done){
 function ambush(done){const lap=S.lap,P=power();
  card(`${tileImg('emboscada')}<h1>¡Emboscada!</h1><p>Robots salen de las dunas: <b>pelea corta</b>. Podés usar ataque aéreo y la carga.</p>${rivNote(1)}<p class="note">Si ganás: +30 monedas, un prisionero se une y el rival pierde una mejora. Si perdés: algunos caídos.</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{
   const buff=clamp(power(0,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,amb:lap,veh:S.veh,vehs:allVeh(),airs:airsNow(),hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w,imul:[0,.8,.45,.28][lap],canRevive:false},m=>{
+  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,amb:lap,veh:S.veh,vehs:allVeh(),airs:airsNow(),hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e*armMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w*armMods(1).w,imul:[0,.8,.45,.28][lap]*armMods(1).i,canRevive:false},m=>{
    S.hpm=1;const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.4).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
    if(m.win){S.coins+=30;rivDown(1);const c=capsule();addSoldier(c.ty);card(`${tileImg('emboscada')}<h1>¡Emboscada rechazada!</h1><p>+30 monedas y un prisionero se une:</p><div class="got">${bustSpan(c.ty,c.c)}</div>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])}
@@ -441,7 +441,7 @@ const RAWP=()=>S.squad.reduce((a,s)=>a+TY[s.ty].p*RANKM[s.r],0)||1;
 function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=S.stats.ap||[]).push(P);
  if(has('recluta')){const c=capsule();addSoldier(c.ty);toast(`Reclutamiento: +1 ${TY[c.ty].n}`,'#9fd8ff')}
  const fight=()=>{const P2=power(lap===3),buff=clamp(power(lap===3,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,fort:lap-1,veh:S.veh,vehs:allVeh(),airs:airsNow(),bossm:lap===3?bossM():1,squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.3,1.35,1.5][lap]*rivMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.1,1.25,1.4][lap]*rivMods().w,imul:[0,.95,.85,.8][lap],garr:[0,3,4,5][lap]+rivMods().g,canRevive:S.adRevive},m=>{
+  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,fort:lap-1,veh:S.veh,vehs:allVeh(),airs:airsNow(),bossm:lap===3?bossM():1,squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.3,1.35,1.5][lap]*rivMods().e*armMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.1,1.25,1.4][lap]*rivMods().w*armMods().w,imul:[0,.95,.85,.8][lap]*armMods().i,garr:[0,3,4,5][lap]+rivMods().g+armMods().g,canRevive:S.adRevive},m=>{
    S.hpm=1;if(m.revived&&S.adRevive)S.adRevive=false;
    const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.5).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    if(!m.win){S.st='over';return finish(false)}
@@ -451,7 +451,7 @@ function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=
    SND.win();confetti();card(`<img class="banner" src="assets/r_chest.png" alt="" style="width:110px;display:block;margin:0 auto"><h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
     [()=>{const t=pc('dorada');addSoldier(t);next()},()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.2;toast(`${TAGN[g]} +20 %`,'#ffc531');next()},()=>{S.freeFort=true;next()}]);
    const next=()=>{hide();S.lap++;S.adReroll=true;S.luckRe=true;escalate();lapUnlock(cont)}})};
- card(`<h1>${FORTN[lap]}</h1><p>${lap===3?`Todo tu ejército (${Math.min(15,S.squad.length)} soldados${allVeh().length?' + '+allVeh().length+' vehículo'+(allVeh().length>1?'s':''):''}) contra el jefe robot. <b>Vida del jefe ×${bossM().toFixed(2)}</b> por las mejoras del rival.`:`Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.`}</p>${bars(P,F)}${rivNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
+ card(`<h1>${FORTN[lap]}</h1><p>${lap===3?`Todo tu ejército (${Math.min(15,S.squad.length)} soldados${allVeh().length?' + '+allVeh().length+' vehículo'+(allVeh().length>1?'s':''):''}) contra el jefe robot. <b>Vida del jefe ×${bossM().toFixed(2)}</b> por las mejoras del rival y de tu Armería.`:`Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.`}</p>${bars(P,F)}${rivNote()}${armNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
 function finish(win){if(win){SND.win();confetti()}else SND.lose();const medals=(win?3:S.lap-1)*10+S.squad.length+Math.floor(S.coins/10);S.medals=medals;
  const before=unlocked();OPS++;store.set('ops',OPS);const nuevos=unlocked().filter(t=>!before.includes(t));addMed(medals);
  const show=doubled=>card(`<img src="assets/${win?'r_trophy':'r_skull'}.png" alt="" style="width:110px;display:block;margin:0 auto"><h1>${win?'¡Operación cumplida!':'Operación terminada'}</h1><p>${win?'Conquistaste los tres fuertes.':`Llegaste a la vuelta ${S.lap}.`}</p><p>Medallas ganadas: <b>${medals*(doubled?2:1)}</b>${doubled?' (duplicadas)':''} · Total: <b>${MED}</b></p><p class="note">Soldados: ${S.squad.length} · Turnos: ${S.stats.turns}</p>${nuevos.length?`<h2>¡Soldado nuevo desbloqueado!</h2><div class="got">${nuevos.map(t=>bustSpan(t,CAPS.dorada.includes(t)?'dorada':CAPS.azul.includes(t)?'azul':'verde')).join('')}</div><p class="note">Ya puede aparecer en la garra y en el tablero.</p>`:''}<div class="row">${doubled?'':btn(0,'Duplicar medallas','','viendo un anuncio (simulado)')}${btn(1,'Cuartel general','','Gastá tus medallas')}${btn(2,'Nueva operación','main')}</div>`,
@@ -466,6 +466,12 @@ const RUP={a:'Potencia',b:'Blindaje',g:'Guarnición'},RMAX={a:6,b:6,g:4},RCOL={a
 const rivTot=()=>S.patrol.up.a+S.patrol.up.b+S.patrol.up.g;
 function rivUp(k){const u=S.patrol.up;if(!k||u[k]>=RMAX[k]){const o=Object.keys(u).filter(x=>u[x]<RMAX[x]);if(!o.length)return null;if(!k||u[k]>=RMAX[k])k=pick(o)}u[k]++;return k}
 function rivDown(n){let c=0;for(let i=0;i<n;i++){const o=Object.keys(S.patrol.up).filter(x=>S.patrol.up[x]>0);if(!o.length)break;S.patrol.up[pick(o)]--;c++}return c}
+// Escalado por Armería: valores en un solo lugar (DIFA). armX = 0..1 según niveles de mejora de las unidades que llevás.
+const DIFA={cap:60,e:.9,w:.5,g:3,i:.2,boss:1.2};
+const armTot=()=>{const ks=new Set([...S.squad.map(s=>s.ty),...allVeh()]);let n=0;for(const k of ks){const u=armL(k);n+=u.a+u.w+u.s}return n};
+const armX=()=>Math.min(1,armTot()/DIFA.cap);
+const armMods=half=>{const x=armX()*(half?.5:1);return{e:1+DIFA.e*x,w:1+DIFA.w*x,g:half?0:Math.round(DIFA.g*x),i:1-DIFA.i*x,b:1+DIFA.boss*x}};
+const armNote=()=>{const x=armX();if(x<.05)return'';const m=armMods();return`<p class="note">Tus mejoras de Armería (nivel ${armTot()}) hacen al enemigo más duro: robots +${Math.round((m.e-1)*100)} % de fuerza.</p>`};
 function rivMods(half){const u=S.patrol.up,h=half?.5:1;return{e:1+.03*u.a*h,w:1+.04*u.b*h,g:half?0:Math.floor(u.g/2)}}
 function rivNote(half){const u=S.patrol.up;if(!rivTot())return'<p class="note">Robot rival: sin mejoras todavía.</p>';const m=rivMods(half);return`<p class="note">Robot rival (nivel ${rivTot()}): robots +${Math.round((m.e-1)*100)} % de fuerza, murallas +${Math.round((m.w-1)*100)} %${m.g?`, +${m.g} en la guarnición`:''}.</p>`}
 function rivLand(p){const T=S.tiles[p],t=T.t,P=S.patrol;if(t==='salida')return;
@@ -597,7 +603,7 @@ function start(){
  let done=false;const go=()=>{if(done)return;done=true;sp.style.opacity=0;setTimeout(()=>sp.remove(),520);showIntro()};
  sp.onclick=go;setTimeout(go,2200)}
 requestAnimationFrame(frame);
-window.__t={assault,finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
+window.__t={armTot,armX,armMods,DIFA,assault,finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
 {const b=document.getElementById('sndb');b.innerHTML=SNDICON(SND.on);b.onclick=e=>{e.stopPropagation();SND.setOn(!SND.on);if(SND.on)SND.click()}}
 </script>
 </body>
