@@ -87,9 +87,9 @@ const SYN={
 };
 // ---------- Fuertes ----------
 const FORTS=[
- {n:'Fuerte 1 · Puesto de avanzada',d:'1 muralla, 1 torreta, oleadas de 3 robots',walls:[[860,850]],wt:['s'],bld:'b1',turrets:[0],arty:[],wave:[6,3,0],flag:[1160,400],boss:false},
- {n:'Fuerte 2 · Doble muralla',d:'2 murallas, 2 torretas, 1 artillero, robots pesados',walls:[[700,950],[1000,1050]],wt:['t','g'],bld:'b2',turrets:[0,1],arty:[1130],wave:[6,4,3],flag:[1320,500],boss:false},
- {n:'Fuerte 3 · Jefe: Aplanadora',d:'1 muralla, 1 torreta, 1 artillero y un robot gigante',walls:[[900,900]],wt:['g'],bld:'b3',turrets:[0],arty:[1080],wave:[10,3,0],flag:[1240,600],boss:true}
+ {n:'Fuerte 1 · Puesto de avanzada',d:'1 muralla, 1 torreta, oleadas de 3 robots',walls:[[880,850]],wt:['g'],bld:'b1',turrets:[0],arty:[],wave:[6,3,0],flag:[1290,400],boss:false},
+ {n:'Fuerte 2 · Doble muralla',d:'2 murallas, 2 torretas, 1 artillero, robots pesados',walls:[[800,950],[1070,1050]],wt:['g','g'],bld:'b2',turrets:[0,1],arty:[640],wave:[6,4,3],flag:[1350,500],boss:false},
+ {n:'Fuerte 3 · Jefe: Aplanadora',d:'1 muralla, 1 torreta, 1 artillero y un robot gigante',walls:[[880,900]],wt:['g'],bld:'b3',turrets:[0],arty:[700],wave:[10,3,0],flag:[1260,600],boss:true}
 
  ,{n:'Emboscada 1',d:'',walls:[],turrets:[],arty:[],wave:[3.4,3,3],flag:[700,1],boss:false,amb:true,total:3},
  {n:'Emboscada 2',d:'',walls:[],turrets:[],arty:[],wave:[3,4,2],flag:[700,1],boss:false,amb:true,total:4},
@@ -135,9 +135,9 @@ function battleInit(){
   if(T.tags.includes('Pesados'))dmg*=lv('Pesados')===2?1.35:lv('Pesados')===1?1.15:1;
   B.u.push({side:'u',src:cell.src,ty:cell.ty,T,rank:cell.rank,c,r,x:40+c*58,y:LANE0+r*LANEH,hp,max:hp,dmg,spd,cool:rnd(0,.6),walk:rnd(0,6),flash:0,down:false,downT:0,shield:lv('Apoyo')===2?hp*.25:0,crit,scale:1+(cell.rank-1)*.12,hit:0})}));
  F.walls.forEach(([x,hp],i)=>B.walls.push({x,hp,max:hp,struct:true,wall:true,y:760,wt:(F.wt||['s'])[i]||'s'}));
- F.turrets.forEach(i=>{const w=B.walls[i];B.turrets.push({side:'e',kind:'turret',x:w.x+30,y:LANE0-70,hp:330,max:330,struct:true,wall:w,cool:rnd(.5,1.5),ang:Math.PI,hit:0});});
+ F.turrets.forEach(i=>{const w=B.walls[i];B.turrets.push({side:'e',kind:'turret',x:w.x-30+WALLW/2,y:LANE0-70,hp:330,max:330,struct:true,wall:w,cool:rnd(.5,1.5),ang:Math.PI,hit:0});});
  F.arty.forEach(x=>B.e.push(mkEnemy('arty',x,LANE0+2*LANEH)));
- if(F.boss){B.boss=mkEnemy('boss',F.walls[0][0]-80,LANE0+2*LANEH);B.boss.wait=5;B.e.push(B.boss)}
+ if(F.boss){B.boss=mkEnemy('boss',F.walls[0][0]-30+WALLW/2,LANE0+2*LANEH);B.boss.wait=3;B.boss.em=2.5;B.e.push(B.boss)}
  B.e.push(...B.turrets);
  for(let i=0;i<garr&&!F.amb;i++)B.e.push(mkEnemy(i%4===3?'heavy':'robot',(F.walls[0]?F.walls[0][0]-50:F.flag[0]-80)-i*22,LANE0+(i%5)*LANEH));
  if(emul!==1){for(const q of [...B.e,...B.walls,B.flag]){q.hp*=emul;q.max*=emul;if(q.dmg)q.dmg*=1+(emul-1)*.6}}
@@ -152,7 +152,7 @@ const VT={
  heli:{n:'Helicóptero',kind:'rocket',spd:62,range:640,rof:1.5,dmg:36,splash:54,mx:112,my:176,sw:60,y:LANE0+2*LANEH,fly:1}};
 function mkEnemy(kind,x,y){
  const D={robot:{hp:95,dmg:8,rof:1,range:220,spd:44},heavy:{hp:380,dmg:18,rof:1.2,range:210,spd:26},arty:{hp:240,dmg:34,rof:3.2,range:1200,spd:0},boss:{hp:2500,dmg:30,rof:2.4,range:120,spd:18}}[kind];
- return{side:'e',kind,x,y,hp:D.hp,max:D.hp,dmg:D.dmg,rof:D.rof,range:D.range,spd:D.spd,cool:rnd(.3,1.2),walk:rnd(0,6),stun:0,hit:0,struct:kind==='arty',phase:1,charging:0};
+ return{side:'e',kind,x,y,hp:D.hp,max:D.hp,dmg:D.dmg,rof:D.rof,range:D.range,spd:D.spd,cool:rnd(.3,1.2),walk:rnd(0,6),stun:0,hit:0,struct:kind==='arty',phase:1,charging:0,em:0};
 }
 const liveWall=()=>B.walls.find(w=>w.hp>0);
 const aliveU=()=>B.u.filter(u=>!u.down);
@@ -207,7 +207,7 @@ function update(dt){
  B.t+=dt;B.cd=Math.max(0,B.cd-dt);B.charge=Math.max(0,B.charge-dt);
  const cm=B.charge>0?1.3:1,w=liveWall();
  // Oleadas de robots
- B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.F.amb?B.cam+VW+50:B.flag.x+BLDH[B.F.bld]*asp('fort_'+B.F.bld+'_0')*.36;const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=2&&(ambLap>=3?i%2===1:i%4===3)?'heavy':'robot'):'robot';B.e.push(mkEnemy(k,sx+(B.F.amb?i*26:i*7),LANE0+Math.floor(rnd(0,5))*LANEH))}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0)B.e.push(mkEnemy('heavy',sx+30,LANE0+2*LANEH))}
+ B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.F.amb?B.cam+VW+50:spawnPt();const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=2&&(ambLap>=3?i%2===1:i%4===3)?'heavy':'robot'):'robot';const ne=mkEnemy(k,sx+(B.F.amb?i*26:i*5),LANE0+Math.floor(rnd(0,5))*LANEH);if(!B.F.amb)ne.em=.7+i*.25;B.e.push(ne)}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0){const nh=mkEnemy('heavy',sx+(B.F.amb?30:0),LANE0+2*LANEH);if(!B.F.amb)nh.em=1.2;B.e.push(nh)}}
  // Unidades
  const front=aliveU().reduce((m,u)=>Math.max(m,u.x),0);
  for(const u of B.u){
@@ -239,7 +239,7 @@ function update(dt){
   if(tg&&v.cool<=0){v.cool=V.rof*rnd(.9,1.1);const d=V.dmg*buff*(v.ty==='heli'&&tg.kind==='boss'?1.5:1);shoot({side:'u',x:v.x+V.mx-22,y:v.y-V.my+38,scale:1},tg,V.kind,d,{splash:V.splash||0});v.recoil=1;v.flash=.07;if(V.kind==='mg')tone(200,.03,'square',.02);else if(V.kind==='tank'){tone(110,.25,'sawtooth',.06,.5);shake=Math.max(shake,3)}else tone(160,.25,'sawtooth',.05,.5)}}
  // Enemigos
  for(const e of B.e){
-  e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;if(e.stun>0){e.stun-=dt;continue}e.cool-=dt;
+  e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;if(e.em>0){e.em-=dt;continue}if(e.stun>0){e.stun-=dt;continue}e.cool-=dt;
   const us=aliveU();if(!us.length)break;
   if(e.kind==='turret'){const t=us.reduce((a,b)=>b.x>a.x?b:a);if(t.x>e.x-560){e.ang=Math.atan2(t.y-30-e.y,t.x-e.x);if(e.cool<=0){e.cool=.9;shoot(e,t,'eb',14*(1+(emul-1)*.6))}}continue}
   if(e.kind==='arty'){if(e.cool<=0){e.cool=e.rof;let best=null,bs=-1;for(const u of us){const n=us.filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<90).length;if(n>bs){bs=n;best=u}}B.shells.push({x:best.x+rnd(-10,10),y:best.y,t:0,dur:1.1,from:e});tone(120,.2,'sine',.06,.5)}continue}
@@ -346,7 +346,8 @@ function robot(e,x,y,t){
 const DECO=[['cactus',150,640,56],['rocks',330,632,84],['tent',560,640,100],['barrels',790,640,60],['sandbags',470,636,80],['cactus',1010,636,50],['rocks',1220,640,90],['sign',40,640,42],['wire',700,642,88],['sandbags',1120,640,76],['hedgehog',260,642,54]];
 function tileX(im,off,y,w,h){if(!im.naturalWidth)return;let x=-((off%w)+w)%w;for(;x<W;x+=w)ctx.drawImage(im,x,y,w+1,h)}
 function hpBar(x,y,w,f,c){rr(x-w/2,y,w,7,3);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();rr(x-w/2,y,Math.max(3,w*f),7,3);ctx.fillStyle=c;ctx.fill()}
-const WALLW=340,BASEY=800;
+function spawnPt(){const w=B.walls.find(w=>w.hp>0);return w?w.x-30+WALLW/2:B.flag.x+BLDH[B.F.bld]*asp('fort_'+B.F.bld+'_0')*.36}
+const WALLW=290,BASEY=800;
 function drawWall(w,x){
  const f=w.hp/w.max,k=w.wt||'s',nm='fort_wall_'+k+(w.hp<=0?2:f>.66?0:f>.33?1:2),wd=WALLW,h=wd/asp(nm);
  if(w.hp<=0&&!w.dt)w.dt=B.t;
@@ -401,9 +402,9 @@ function draw(now){
   if(s.t>.5&&s.t<1){const f=(s.t-.5)/.5;P(ctx,'fx_aerobomb',s.x,lerp(450,s.y-20,f*f),30,30/asp('fx_aerobomb'),.9,.5,.5)}}
  const ents=[...B.u.map(u=>({o:u,k:'u'})),...B.e.filter(e=>e.kind!=='turret'&&e.hp>0).map(e=>({o:e,k:'e'}))].sort((a,b)=>a.o.y-b.o.y);
  for(const v of B.v||[])ents.push({o:v,k:'v'});ents.sort((a,b)=>a.o.y-b.o.y);
- for(const it of ents){const o=it.o;if(it.k==='v'){drawVeh(o,t);continue}ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(o.x,o.y,o.kind==='boss'?125:26,o.kind==='boss'?20:7,0,0,TAU);ctx.fill();
+ for(const it of ents){const o=it.o;if(it.k==='v'){drawVeh(o,t);continue}const emA=o.em>0?Math.max(0,1-o.em/(o.kind==='boss'?2.5:1.4)):1;if(o.em>0&&emA<=0)continue;ctx.globalAlpha=emA;ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(o.x,o.y,o.kind==='boss'?125:26,o.kind==='boss'?20:7,0,0,TAU);ctx.fill();
   if(it.k==='u'){soldier(ctx,o,o.x,o.y,o.scale,t);if(!o.down&&o.hp<o.max)hpBar(o.x,o.y-104*o.scale,40,o.hp/o.max,'#5ee07a');if(!o.down&&o.shield>0){rr(o.x-20,o.y-111*o.scale,40*Math.min(1,o.shield/(o.max*.25)),4,2);ctx.fillStyle='#5fc6ea';ctx.fill()}}
-  else{robot(o,o.x,o.y,t);if(o.hp<o.max&&o.kind!=='boss')hpBar(o.x,o.y-(o.kind==='heavy'?146:122),44,o.hp/o.max,'#e5484d')}}
+  else{robot(o,o.x,o.y,t);if(o.hp<o.max&&o.kind!=='boss')hpBar(o.x,o.y-(o.kind==='heavy'?146:122),44,o.hp/o.max,'#e5484d')}ctx.globalAlpha=1}
  for(const tr of B.turrets){if(tr.hp<=0)continue;P(ctx,'fort_turret',tr.x,tr.y+8,92,92/asp('fort_turret'),0,.5,1,tr.hit>0?.5:0);ctx.save();ctx.translate(tr.x,tr.y-28);ctx.rotate(tr.ang+Math.PI);P(ctx,'fort_cannon',0,0,70,70/asp('fort_cannon'),0,.82,.5,tr.hit>0?.5:0);ctx.restore();hpBar(tr.x,tr.y-62,50,tr.hp/tr.max,'#e5484d')}
  for(const p of B.proj){if(p.kind==='grenade'){P(ctx,'fx_grenade',p.x,p.y,18,18/asp('fx_grenade'),(p.x+p.y)*.05,.5,.5)}else if(p.kind==='rocket'){const a=Math.atan2(p.ty-p.sy,p.tx-p.sx);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);P(ctx,'fx_rocket1',8,0,46,46/asp('fx_rocket1'),0,.75,.5);ctx.restore()}else{const a=Math.atan2(p.ty-p.sy,p.tx-p.sx);ctx.strokeStyle=p.side==='u'?'#ffe066':'#ff5b5b';ctx.lineWidth=p.kind==='mg'?3:4;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-Math.cos(a)*16,p.y-Math.sin(a)*16);ctx.stroke()}}
  for(const f of B.fx){const q=f.t/(f.life||.6);
