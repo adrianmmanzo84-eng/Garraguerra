@@ -295,17 +295,24 @@ function miniMines(done){
  const C=7,R=8,M=9,N=C*R;let cells,started=false,over=false,flagMode=false,safeLeft=N-M,zap=S.squad.some(s=>s.ty==='zapador'),usedZap=false;
  cells=Array.from({length:N},()=>({m:false,o:false,f:false,n:0}));
  const nb=i=>{const x=i%C,y=Math.floor(i/C),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&X<C&&Y>=0&&Y<R)r.push(Y*C+X)}return r};
- const place=first=>{const bad=new Set([first,...nb(first)]);const pool=shuffle([...Array(N).keys()].filter(i=>!bad.has(i)));pool.slice(0,M).forEach(i=>cells[i].m=true);cells.forEach((c,i)=>c.n=nb(i).filter(j=>cells[j].m).length);started=true};
+ const place=first=>{const bad=new Set(first==null?[]:[first,...nb(first)]);const pool=shuffle([...Array(N).keys()].filter(i=>!bad.has(i)));pool.slice(0,M).forEach(i=>cells[i].m=true);cells.forEach((c,i)=>c.n=nb(i).filter(j=>cells[j].m).length);started=true};
  const COL=['','#2f6fd6','#2f8f3a','#d63b3b','#6b2fd6','#a8561f','#1b9aa6','#222','#777'];
  const render=(msg)=>{const fl=cells.filter(c=>c.f).length;
-  card(`<h1>Campo minado</h1><p class="note">Minas: <b>${M-fl}</b> sin marcar · mantené apretado para poner bandera</p>
-  <div class="ms" style="grid-template-columns:repeat(${C},1fr)">${cells.map((c,i)=>`<button data-c="${i}" class="${c.o?'o':''} ${c.o&&c.m?'bomb':''}" ${over?'disabled':''} style="color:${COL[c.n]||'#222'}">${c.o?(c.m?'✸':c.n||''):c.f?'⚑':''}</button>`).join('')}</div>
+  card(`<h1>Campo minado</h1><p class="note">Hay <b>${M} minas</b> · Banderas: <b>${M-fl}</b> de ${M} · mantené apretado para poner bandera. Si usás las ${M} banderas termina: acertás todas y ganás.</p>
+  <div class="ms" style="grid-template-columns:repeat(${C},1fr)">${cells.map((c,i)=>`<button data-c="${i}" class="${c.o?'o':''} ${c.o&&c.m?'bomb':''}" ${over?'disabled':''} style="color:${c.wrong?'#c0392b':!c.o&&c.f?'#c0392b':COL[c.n]||'#222'}">${c.wrong?'✖':c.o?(c.m?'✸':c.n||''):c.f?'⚑':''}</button>`).join('')}</div>
   ${over?'':`<div class="row"><button data-mode="1" class="${flagMode?'':'ok'}">Cavar</button><button data-mode="2" class="${flagMode?'ok':''}">Bandera</button></div>`}${msg?`<p><b>${msg}</b></p>`:''}${over?`<div class="row">${btn(0,'Seguir','ok')}</div>`:''}`,[done]);
   ov.querySelectorAll('.ms button').forEach(b=>{const i=+b.dataset.c;let tm=null,long=false;
    b.onpointerdown=()=>{long=false;tm=setTimeout(()=>{long=true;flag(i)},380)};b.onpointerup=b.onpointerleave=()=>clearTimeout(tm);
    b.onclick=()=>{if(long){long=false;return}flagMode?flag(i):dig(i)}});
   ov.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{flagMode=b.dataset.mode==='2';render()})};
- const flag=i=>{if(over||cells[i].o)return;cells[i].f=!cells[i].f;render()};
+ const flag=i=>{if(over||cells[i].o)return;if(!started)place(null);
+  if(cells[i].f){cells[i].f=false;return render()}
+  const used=cells.filter(c=>c.f).length;if(used>=M){toast('No te quedan banderas','#e5484d');return}
+  cells[i].f=true;
+  if(used+1===M){over=true;const ok=cells.every(c=>c.f===c.m);
+   if(ok){cells.forEach(x=>{if(!x.m)x.o=true});render('¡Todas las banderas sobre minas!');return setTimeout(reward,900)}
+   cells.forEach(x=>{if(x.m&&!x.f)x.o=true;if(x.f&&!x.m)x.wrong=true});const l=loseSoldier();return render(`Fallaste ${cells.filter(c=>c.wrong).length} bandera(s). ¡BUM! ${l?`Tu ${TY[l.ty].n} queda fuera de combate.`:'Por suerte no había nadie.'}`)}
+  render()};
  const flood=i=>{const st=[i];while(st.length){const k=st.pop(),c=cells[k];if(c.o||c.f)continue;c.o=true;if(!c.m)safeLeft--;if(!c.n)nb(k).forEach(j=>{if(!cells[j].o)st.push(j)})}};
  const dig=i=>{if(over||cells[i].o||cells[i].f)return;if(!started)place(i);const c=cells[i];
   if(c.m){if(zap&&!usedZap){usedZap=true;c.f=true;toast('¡El Zapador desarmó la mina!','#9fd8ff');return render('¡Tu Zapador te salvó de una mina!')}

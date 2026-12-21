@@ -122,7 +122,7 @@ function targets(){
 }
 Events.on(engine,'beforeUpdate',()=>{for(const k of kin){const b=k.b;Body.setVelocity(b,{x:k.t.x-b.position.x,y:k.t.y-b.position.y});Body.setAngularVelocity(b,k.t.a-b.angle);b.force.y-=b.mass*engine.gravity.y*engine.gravity.scale}});
 // Tope de velocidad: evita que el apretón de los dedos dispare cápsulas como proyectiles
-Events.on(engine,'afterUpdate',()=>{for(const o of objs){const v=o.velocity,sp=Math.hypot(v.x,v.y);if(sp>VMAX)Body.setVelocity(o,{x:v.x*VMAX/sp,y:v.y*VMAX/sp});if(Math.abs(o.angularVelocity)>.25)Body.setAngularVelocity(o,Math.sign(o.angularVelocity)*.25)}});
+let boostT=0;Events.on(engine,'afterUpdate',()=>{const calm=performance.now()>boostT;for(const o of objs){if(calm&&!o.isStatic&&!o.carried&&o.velocity.y<-2.2&&!(claw.held||[]).includes(o))Body.setVelocity(o,{x:o.velocity.x*.7,y:-2.2});const v=o.velocity,sp=Math.hypot(v.x,v.y);if(sp>VMAX)Body.setVelocity(o,{x:v.x*VMAX/sp,y:v.y*VMAX/sp});if(Math.abs(o.angularVelocity)>.25)Body.setAngularVelocity(o,Math.sign(o.angularVelocity)*.25)}});
 const touching=(part,list)=>Query.collides(part,list).map(c=>c.bodyA.parent||c.bodyA);
 
 function pickKind(v){
@@ -132,10 +132,10 @@ function pickKind(v){
 }
 function spawn(kind,x,y){
  let b;
- if(kind==='coins')b=Bodies.rectangle(x,y,60,46,{chamfer:{radius:9},density:.0012,friction:.45,restitution:.12});
- else if(kind==='gren')b=Bodies.circle(x,y,26,{density:.0014,friction:.35,restitution:.25});
+ if(kind==='coins')b=Bodies.rectangle(x,y,60,46,{chamfer:{radius:9},density:.0012,friction:.45,restitution:.02});
+ else if(kind==='gren')b=Bodies.circle(x,y,26,{density:.0014,friction:.45,restitution:.05,frictionAir:.02});
  else if(kind==='anchor')b=Bodies.circle(x,y,40,{density:.012,friction:.6,restitution:.05});
- else{const c=CAP[kind];b=Bodies.circle(x,y,c.r,{density:c.den,friction:.6,frictionStatic:1,restitution:.04,frictionAir:.014});const tl=c.types.filter(okTy);b.plugin={k:'cap',cap:kind,ty:(tl.length?tl:c.types)[Math.floor(Math.random()*(tl.length||c.types.length))]}}
+ else{const c=CAP[kind];b=Bodies.circle(x,y,c.r,{density:c.den,friction:.6,frictionStatic:1.2,restitution:0,frictionAir:.03});const tl=c.types.filter(okTy);b.plugin={k:'cap',cap:kind,ty:(tl.length?tl:c.types)[Math.floor(Math.random()*(tl.length||c.types.length))]}}
  if(!b.plugin||!b.plugin.k)b.plugin={k:kind};
  b.collisionFilter={...OBJF};
  Composite.add(world,b);objs.push(b);return b;
@@ -213,11 +213,11 @@ function collect(b){
  if(p.k==='cap'){game.squad[p.ty]=(game.squad[p.ty]||0)+1;v.got.push(p.ty);reveals.push({ty:p.ty,cap:p.cap,t:0});fanfare(p.cap==='dorada'?4:p.cap==='azul'?3:2);vib(p.cap==='dorada'?80:30);puff(115,860,CAP[p.cap].c,18);
   const n=game.squad[p.ty];if(n%3===0)setTimeout(()=>say(`¡Ascenso! ${TY[p.ty].n} ${'★'.repeat(Math.min(3,1+Math.floor(Math.log(n)/Math.log(3))))}`,W/2,640,'#ffc531',36,1.6),900)}
  else if(p.k==='coins'){const c=Math.floor(rnd(10,26));game.coins+=c;v.coins+=c;say('+'+c+' monedas',115,820,'#ffc531',32);puff(115,860,'#ffc531',16);tone(1320,.1,'square',.05);tone(1760,.14,'square',.05,0,.07)}
- else if(p.k==='gren'){say('¡BUM!',200,700,'#ff7a3d',56,1);shake=22;vib(120);puff(200,720,'#9a9a9a',26,520);puff(200,720,'#ff9a3c',16,380);tone(90,.5,'sawtooth',.14,.3);
+ else if(p.k==='gren'){say('¡BUM!',200,700,'#ff7a3d',56,1);boostT=performance.now()+1500;shake=22;vib(120);puff(200,720,'#9a9a9a',26,520);puff(200,720,'#ff9a3c',16,380);tone(90,.5,'sawtooth',.14,.3);
   for(const o of objs){const dx=o.position.x-200,dy=o.position.y-720,d=Math.hypot(dx,dy);if(d<300){o.carried=true;const tx=110-o.position.x,ty=560-o.position.y,l=Math.hypot(tx,ty)||1,f=(1-d/300)*22+6;Body.setVelocity(o,{x:o.velocity.x+tx/l*f,y:o.velocity.y+ty/l*f})}}}
  else say('¡Ancla!',115,820,'#ccc',30);
 }
-function shakeMachine(){if(claw.st!=='aim'||!cfg.shake||game.v.shaken)return;game.v.shaken=true;shake=18;vib(80);tone(70,.4,'square',.08,.6);for(const o of objs)Body.setVelocity(o,{x:rnd(-7,7),y:rnd(-13,-5)});say('¡Sacudida!',W/2,520,'#fff',40)}
+function shakeMachine(){if(claw.st!=='aim'||!cfg.shake||game.v.shaken)return;boostT=performance.now()+900;game.v.shaken=true;shake=18;vib(80);tone(70,.4,'square',.08,.6);for(const o of objs)Body.setVelocity(o,{x:rnd(-7,7),y:rnd(-13,-5)});say('¡Sacudida!',W/2,520,'#fff',40)}
 function endAttempt(){game.att--;if(game.att<=0){claw.st='results';setTimeout(showResults,700)}else{refill();claw.st='settle';claw.t=0}}
 
 function update(dt){
