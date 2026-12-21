@@ -82,18 +82,23 @@ const ZONES=['desert','snow','jungle','city','moon'],ZNAME={desert:'Desierto',sn
 const TILEMETA={"paracaidistas":.6726,"salida":.4764,"cuartel":.5432,"suministros":.5388,"arsenal":.5452,"taller":.5738,"minas":.4767,"emboscada":.4712,"evento":.5259,"mando":.6469};
 const IM={},ART=['ficha','patrulla','gen_dinamita','gen_suerte','gen_tuercas','d_mando','sc_sky','sc_sand','fx_star','fx_boom3','ui_coin'];
 for(const t in TILEMETA)ART.push('t_'+t);for(let i=1;i<=6;i++)ART.push('d'+i);
-const BUSTS=['recluta','granadero','medico','ametrallador','franco','bazuca','ingeniero','comando','general'];for(const b of BUSTS)ART.push(b+'_bust');
+const BUSTS=['recluta','granadero','medico','ametrallador','franco','bazuca','ingeniero','comando','general','desertor'];for(const b of BUSTS)ART.push(b+'_bust');
 let artReady=false;{let n=0;for(const a of ART){const i=new Image();i.onload=i.onerror=()=>{if(++n===ART.length){artReady=true;start()}};i.src='assets/'+a+'.png';IM[a]=i}}
 const asp=n=>IM[n].naturalWidth/IM[n].naturalHeight;
 
 // ---------- Datos ----------
 const TY={recluta:{n:'Recluta',p:1,b:'recluta',tags:['INF']},granadero:{n:'Granadero',p:1.4,b:'granadero',tags:['INF','EXP']},medico:{n:'Médico',p:1.2,b:'medico',tags:['APO']},
  ametrallador:{n:'Ametrallador',p:2,b:'ametrallador',tags:['PES']},franco:{n:'Francotirador',p:2,b:'franco',tags:['ELI']},zapador:{n:'Zapador',p:1.5,b:'ingeniero',tags:['APO']},
- bazuca:{n:'Bazuquero',p:3,b:'bazuca',tags:['PES','EXP']},comando:{n:'Comando',p:3,b:'comando',tags:['INF','ELI']},sargento:{n:'Sargento',p:3.2,b:'general',tags:['ELI']}};
+ bazuca:{n:'Bazuquero',p:3,b:'bazuca',tags:['PES','EXP']},comando:{n:'Comando',p:3,b:'comando',tags:['INF','ELI']},sargento:{n:'Sargento',p:3.2,b:'general',tags:['ELI']},desertor:{n:'Robot desertor',p:2.4,b:'desertor',tags:['PES']}};
 const CAPS={verde:['recluta','recluta','granadero','medico'],azul:['ametrallador','franco','zapador'],dorada:['bazuca','comando','sargento']};
 const TAGN={INF:'Infantería',PES:'Pesados',ELI:'Élite',APO:'Apoyo',EXP:'Explosivos'};
 const RANKM=[0,1,1.8,3.2];
-const VEH={jeep:{n:'Jeep',p:4,d:'Rápido, con ametralladora'},tanque:{n:'Tanque',p:8,d:'Lento y muy duro'},heli:{n:'Helicóptero',p:6,d:'+20 % contra el jefe'}};
+const VEH={jeep:{n:'Jeep',p:4,d:'Rápido, con ametralladora'},tanque:{n:'Tanque',p:8,d:'Lento y muy duro'},heli:{n:'Helicóptero',p:6,d:'+20 % contra el jefe'},pesado:{n:'Tanque pesado',p:12,d:'Cañón enorme, muy lento'},arti:{n:'Artillería',p:9,d:'Dispara de lejos con daño en área'},cohetes:{n:'Camión lanzacohetes',p:9,d:'Ráfagas de 4 cohetes'}};
+const TALLER=['jeep','tanque','heli'];
+const allVeh=()=>[S.veh,...(S.vehs||[])].filter(Boolean).slice(0,3);
+const AIRN={bomb:'Bomba',carpet:'Bombardeo en alfombra',missile:'Misiles guiados',napalm:'Napalm'};
+const airsNow=()=>['bomb','carpet','missile','napalm'].filter(k=>k==='bomb'||(k==='carpet'&&S.lap>=2)||(k==='missile'&&S.lap>=3)||(S.airs||[]).includes(k));
+const bossM=()=>1+.07*rivTot();
 const TILES={
  salida:{n:'Salida',d:'Al pasar: +20 monedas y asalto al fuerte'},
  cuartel:{n:'Cuartel',d:'Jugás la garra al pasar; si caés justo, +2 intentos',up:true,lv:['3 intentos','4 intentos','5 intentos']},
@@ -110,7 +115,7 @@ const ORDER=['salida','suministros','cuartel','emboscada','minas','arsenal','sum
 const PATH=[];for(let i=4;i>=0;i--)PATH.push([i,4]);for(let j=3;j>=0;j--)PATH.push([0,j]);for(let i=1;i<=4;i++)PATH.push([i,0]);for(let j=1;j<=3;j++)PATH.push([4,j]);
 const TW=140,TH=70,BX=W/2,BY=455;
 const iso=(i,j)=>({x:BX+(i-j)*TW/2,y:BY+(i+j)*TH/2});
-const FORT=[0,10,24,35],FORTN=['','Fuerte 1','Fuerte 2','Fuerte 3 · Jefe Aplanadora'];
+const FORT=[0,10,24,35],FORTN=['','Fuerte 1','Fuerte 2','Batalla final · Jefe Aplanadora'];
 const COST=[0,0,40,90];
 
 // ---------- Estado ----------
@@ -118,7 +123,7 @@ let S;
 const ZIM={};function zoneImg(z){for(const n of['sky','sand']){const k=z+'_'+n;if(!ZIM[k]){const im=new Image();im.src='asalto/assets/z_'+z+'_'+n+'.png';ZIM[k]=im}}}
 function newGame(gen){
  S={gen,zone:ZONES[OPS%ZONES.length],lap:1,pos:0,coins:30+15*hq('caja'),squad:[],tiles:ORDER.map(t=>({t,lv:1})),up:{INF:0,PES:0,ELI:0,APO:0,EXP:0},veh:gen==='tuercas'?'jeep':null,
-  perks:[],mandoDice:0,luckRe:true,hpm:1,skip:0,freeFort:false,adReroll:true,adRevive:true,dice:[],st:'roll',hop:null,patrol:{pos:8,hop:null,up:{a:0,b:0,g:0},flash:0},extra:false,log:[],medals:0,stats:{turns:0,claw:0,soldiers:0}};
+  vehs:[],airs:[],clawB:0,perks:[],mandoDice:0,luckRe:true,hpm:1,skip:0,freeFort:false,adReroll:true,adRevive:true,dice:[],st:'roll',hop:null,patrol:{pos:8,hop:null,up:{a:0,b:0,g:0},flash:0},extra:false,log:[],medals:0,stats:{turns:0,claw:0,soldiers:0}};
  for(const t of['recluta','recluta','recluta','granadero'])addSoldier(t,true);
  for(let i=0;i<hq('res');i++)addSoldier('recluta',true);
 }
@@ -127,7 +132,7 @@ function addSoldier(ty,quiet){S.squad.push({ty,r:1});S.stats.soldiers++;merge(qu
 function merge(quiet){let again=true;while(again){again=false;const c={};for(const s of S.squad){const key=s.ty+s.r;(c[key]=c[key]||[]).push(s)}
  for(const key in c){const g=c[key];if(g.length>=3&&g[0].r<3){const ty=g[0].ty,r=g[0].r;S.squad=S.squad.filter(s=>!g.slice(0,3).includes(s));S.squad.push({ty,r:r+1});if(!quiet)toast(`¡Ascenso! ${TY[ty].n} ${'★'.repeat(r+1)}`,'#ffc531');again=true;break}}}}
 function soldierPower(s){const T=TY[s.ty];let m=1;for(const g of T.tags){m+=S.up[g];if(g==='EXP'&&S.gen==='dinamita')m+=.3}return T.p*RANKM[s.r]*m*(1+.04*hq('ent'))}
-function power(boss,noVeh){let p=S.squad.reduce((a,s)=>a+soldierPower(s),0);if(S.veh&&!noVeh){p+=VEH[S.veh].p;if(boss&&S.veh==='heli')p*=1.2}if(has('aereo'))p*=1.15;return Math.round(p*10)/10}
+function power(boss,noVeh){let p=S.squad.reduce((a,s)=>a+soldierPower(s),0);if(!noVeh){for(const v of allVeh())p+=VEH[v].p;if(boss&&allVeh().includes('heli'))p*=1.2}if(has('aereo'))p*=1.15;return Math.round(p*10)/10}
 function loseSoldier(){if(!S.squad.length)return null;const s=S.squad.splice(Math.floor(Math.random()*S.squad.length),1)[0];return s}
 // ---------- Desbloqueo de soldados con el tiempo ----------
 const UNLOCKS=[['recluta',0],['granadero',0],['medico',0],['ametrallador',0],['franco',1],['zapador',2],['bazuca',3],['comando',5],['sargento',7]];
@@ -268,7 +273,7 @@ function resolve(p){S.st='tile';SND.tile(S.tiles[p].t);const T=S.tiles[p],t=T.t,
  case'arsenal':{const pool=shuffle(Object.keys(TAGN)).slice(0,3),inc=[0,.2,.3,.4][lv];
   return card(`${tileImg(t)}<h1>Arsenal</h1><p>Elegí una mejora para todo el operativo:</p><div class="col">${pool.map((g,i)=>btn(i,`${TAGN[g]} +${Math.round(inc*100)} %`,'',`${tagCount(g)} soldado(s) con esta etiqueta`)).join('')}</div>`,
    pool.map(g=>()=>{S.up[g]+=inc;toast(`${TAGN[g]} +${Math.round(inc*100)} %`,'#ffc531');done()}))}
- case'taller':{const ks=Object.keys(VEH);return card(`${tileImg(t)}<h1>Taller</h1><p>Elegí un vehículo${S.veh?` (reemplaza al ${VEH[S.veh].n.toLowerCase()})`:''}:</p><div class="col">${ks.map((v,i)=>btn(i,`${VEH[v].n} · +${VEH[v].p} fuerza`,'',VEH[v].d)).join('')}${btn(3,'No cambiar')}</div>`,
+ case'taller':{const ks=TALLER;return card(`${tileImg(t)}<h1>Taller</h1><p>Elegí un vehículo${S.veh?` (reemplaza al ${VEH[S.veh].n.toLowerCase()})`:''}:</p><div class="col">${ks.map((v,i)=>btn(i,`${VEH[v].n} · +${VEH[v].p} fuerza`,'',VEH[v].d)).join('')}${btn(3,'No cambiar')}</div>`,
    [...ks.map(v=>()=>{S.veh=v;done()}),done])}
  case'paracaidistas':return autoEvent('paracaidistas',pickAuto('cielo'),done);
  case'minas':{if(lv>=2)return card(`${tileImg(t)}<h1>Campo minado</h1><p>Lo fortificaste: las minas están desactivadas.</p><div class="row">${btn(0,'Seguir','ok')}</div>`,[done]);return mineHit('Campo minado',done,lv)}
@@ -312,14 +317,14 @@ function miniMines(done){
 function ambush(done){const lap=S.lap,P=power();
  card(`${tileImg('emboscada')}<h1>¡Emboscada!</h1><p>Robots salen de las dunas: <b>pelea corta</b>. Podés usar ataque aéreo y la carga.</p>${rivNote(1)}<p class="note">Si ganás: +30 monedas, un prisionero se une y el rival pierde una mejora. Si perdés: algunos caídos.</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{
   const buff=clamp(power(0,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',zone:S.zone,amb:lap,veh:S.veh,hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w,imul:[0,.8,.45,.28][lap],canRevive:false},m=>{
+  subOpen('fa',{type:'asalto',zone:S.zone,amb:lap,veh:S.veh,vehs:allVeh(),airs:airsNow(),hpm:S.hpm*(1+.06*hq('bot')),squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w,imul:[0,.8,.45,.28][lap],canRevive:false},m=>{
    S.hpm=1;const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.4).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
    if(m.win){S.coins+=30;rivDown(1);const c=capsule();addSoldier(c.ty);card(`${tileImg('emboscada')}<h1>¡Emboscada rechazada!</h1><p>+30 monedas y un prisionero se une:</p><div class="got">${bustSpan(c.ty,c.c)}</div>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])}
    else card(`${tileImg('emboscada')}<h1>Emboscada</h1><p>Los robots escaparon.</p>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])})}])}
 const EVENTS=[
  {n:'Camión abandonado',d:'Un camión volcado en la ruta. Puede tener provisiones… o una trampa.',o:[['Revisarlo','50 %: +45 monedas · 50 %: perdés 1 soldado',()=>Math.random()<.5?(S.coins+=45,'¡Provisiones! +45 monedas'):((s=>s?`¡Trampa! Tu ${TY[s.ty].n} queda fuera de combate`:'¡Trampa! Pero no había nadie')(loseSoldier()))],['Seguir de largo','Nada pasa',()=>'Seguís viaje.']]},
- {n:'Robot desertor',d:'Un robot de hojalata quiere cambiar de bando.',o:[['Contratarlo (25 monedas)','Se une un Zapador',()=>S.coins>=25?(S.coins-=25,addSoldier('zapador'),'Se une un Zapador'):'No te alcanzan las monedas'],['Desarmarlo','+15 monedas en chatarra',()=>(S.coins+=15,'+15 monedas')]]},
+ {n:'Robot desertor',d:'Un robot de hojalata quiere cambiar de bando.',o:[['Contratarlo (25 monedas)','Se une un Robot desertor',()=>S.coins>=25?(S.coins-=25,addSoldier('desertor'),'Se une un Robot desertor'):'No te alcanzan las monedas'],['Desarmarlo','+15 monedas en chatarra',()=>(S.coins+=15,'+15 monedas')]]},
  {n:'Apuesta del sargento',d:'El sargento apuesta a que no le ganás a los dados.',o:[['Apostar 20','50 %: ganás 50 · 50 %: perdés 20',()=>S.coins<20?'No te alcanzan las monedas':Math.random()<.5?(S.coins+=30,'¡Ganaste! +30 netas'):(S.coins-=20,'Perdiste 20 monedas')],['No apostar','',()=>'El sargento se ríe.']]},
  {n:'Cajón de cápsulas',d:'Un cajón con una cápsula azul sellada.',o:[['Comprarlo (35 monedas)','Soldado raro seguro',()=>S.coins>=35?(S.coins-=35,(t=>(addSoldier(t),`Se une un ${TY[t].n}`))(pc('azul'))):'No te alcanzan las monedas'],['Dejarlo','',()=>'Seguís.']]},
  {n:'Atajo por las dunas',d:'Un atajo que adelanta 3 casillas, pero es zona de robots.',o:[['Tomar el atajo','Avanzás 3 · 35 %: perdés 1 soldado',()=>{const hurt=Math.random()<.35;const s=hurt?loseSoldier():null;S.shortcut=3;return hurt&&s?`Avanzás, pero tu ${TY[s.ty].n} queda fuera de combate`:'¡Atajo despejado!'}],['Ir por el camino','',()=>'Sin riesgos.']]}];
@@ -367,8 +372,31 @@ function subSend(id,msg){$('#'+id).contentWindow.postMessage(msg,'*')}
 function placeFa(){const f=$('#fa'),vw=innerWidth,vh=innerHeight;if(vh>vw){f.style.width=vh+'px';f.style.height=vw+'px';f.style.transform='translate(-50%,-50%) rotate(90deg)'}else{f.style.width=vw+'px';f.style.height=vh+'px';f.style.transform='translate(-50%,-50%)'}}
 addEventListener('resize',placeFa);
 function subOpen(id,msg,cb){SND.setDuck(true);msg=Object.assign({snd:SND.on},msg);const cb0=cb;cb=(...a)=>{SND.setDuck(false);return cb0&&cb0(...a)};SUB[id].cb=cb;hide();if(id==='fa')placeFa();$('#'+id).classList.add('on');if(SUB[id].ready)subSend(id,msg);else SUB[id].q=msg}
+// ---------- Tienda y desbloqueos por vuelta ----------
+const SHOP=[
+ {id:'recluta',n:'Recluta',d:'Se suma al pelotón',c:15,lap:1,buy:()=>addSoldier('recluta')},
+ {id:'medico',n:'Médico',d:'Cura a los cercanos',c:20,lap:1,buy:()=>addSoldier('medico')},
+ {id:'garra',n:'Intento extra de garra',d:'Para tu próxima visita al Cuartel',c:20,lap:1,buy:()=>{S.clawB=(S.clawB||0)+1}},
+ {id:'botiquin',n:'Botiquín',d:'+25 % de salud en el próximo combate',c:25,lap:1,ok:()=>S.hpm<1.5,buy:()=>{S.hpm=Math.min(1.5,S.hpm*1.25)}},
+ {id:'azul',n:'Cápsula azul',d:'Un soldado raro',c:45,lap:2,buy:()=>addSoldier(pc('azul'))},
+ {id:'desertor',n:'Robot desertor',d:'Robot de nuestro lado: duro y con cañón',c:40,lap:2,buy:()=>addSoldier('desertor')},
+ {id:'napalm',n:'Ataque: Napalm',d:'Incendia una zona 4 s',c:60,lap:2,ok:()=>!S.airs.includes('napalm'),buy:()=>S.airs.push('napalm')},
+ {id:'missile',n:'Ataque: Misiles',d:'3 misiles a los enemigos más duros',c:55,lap:2,ok:()=>S.lap<3&&!S.airs.includes('missile'),buy:()=>S.airs.push('missile')},
+ {id:'v_jeep',n:'Jeep',d:'Vehículo rápido con ametralladora',c:50,lap:2,veh:'jeep'},
+ {id:'dorada',n:'Cápsula dorada',d:'Un soldado élite',c:90,lap:3,buy:()=>addSoldier(pc('dorada'))},
+ {id:'v_tanque',n:'Tanque',d:'Cañón con daño en área',c:90,lap:3,veh:'tanque'},
+ {id:'v_heli',n:'Helicóptero',d:'Cohetes; +50 % contra el jefe',c:100,lap:3,veh:'heli'},
+ {id:'v_cohetes',n:'Camión lanzacohetes',d:'Ráfagas de 4 cohetes',c:100,lap:3,veh:'cohetes'},
+ {id:'v_arti',n:'Artillería',d:'Dispara de muy lejos',c:110,lap:3,veh:'arti'},
+ {id:'v_pesado',n:'Tanque pesado',d:'El cañón más fuerte',c:130,lap:3,veh:'pesado'}];
+function shopOk(it){if(it.veh)return allVeh().length<3&&!allVeh().includes(it.veh);return it.ok?it.ok():true}
+function openShop(){SND.click();const L=SHOP.filter(it=>it.lap<=S.lap&&!(it.id==='missile'&&S.lap>=3)),nx=SHOP.filter(it=>it.lap===S.lap+1);
+ card(`<h1>Tienda</h1><p>Tenés <b>${S.coins}</b> monedas · Soldados ${S.squad.length} · Vehículos ${allVeh().length}/3</p><div class="col">${L.map((it,i)=>btn(i,`${it.n} · ${it.c} 🪙`,'',it.d+(shopOk(it)?'':' · ya lo tenés / tope'),S.coins<it.c||!shopOk(it))).join('')}${btn(L.length,'Cerrar','ok')}</div>${nx.length?`<p class="note">En la vuelta ${S.lap+1}: ${nx.map(i=>i.n).join(', ')}.</p>`:''}`,
+  [...L.map(it=>()=>{if(S.coins<it.c||!shopOk(it))return;S.coins-=it.c;if(it.veh)S.vehs.push(it.veh);else it.buy();SND.coin();toast(`Compraste: ${it.n}`,'#ffc531');openShop()}),()=>hide()])}
+const LAPU={2:['Ataque aéreo: <b>Bombardeo en alfombra</b> (gratis)','Tienda: cápsula azul, robot desertor, jeep, napalm y misiles'],3:['Ataque aéreo: <b>Misiles guiados</b> (gratis)','Tienda: cápsula dorada, tanque, helicóptero, artillería, lanzacohetes y tanque pesado','Al final de esta vuelta: <b>batalla final contra el jefe</b>']};
+function lapUnlock(cb){SND.win();confetti();card(`<h1>¡Vuelta ${S.lap}!</h1><p>${ZNAME[S.zone]} · desbloqueaste:</p><div class="col" style="text-align:left">${(LAPU[S.lap]||[]).map(x=>`<p>✔ ${x}</p>`).join('')}</div><div class="row">${btn(0,'¡Vamos!','main')}</div>`,[()=>{hide();cb()}])}
 // ---------- Garra ----------
-function claw(lv,done,exact){const tries=(lv>=2?2:1)+(has('garra')?1:0)+(exact?1:0);S.stats.claw++;
+function claw(lv,done,exact){const tries=(lv>=2?2:1)+(has('garra')?1:0)+(exact?1:0)+(S.clawB||0);S.clawB=0;S.stats.claw++;
  card(`${tileImg('cuartel')}<h1>Cuartel</h1><p>Garra de reclutamiento · <b>${tries}</b> intentos${exact?' <b style="color:#3f5220">(¡caíste justo: +1!)</b>':''}</p><p class="note">Arrastrá el dedo en la franja de abajo para mover la garra y soltá para que baje.</p><div class="row">${btn(0,'¡A la garra!','main')}</div>`,
   [()=>subOpen('fg',{type:'garra',tries,visit:S.stats.claw,unl:unlocked()},m=>{
     for(const t of m.got)addSoldier(t);S.coins+=m.coins||0;
@@ -379,7 +407,7 @@ const RAWP=()=>S.squad.reduce((a,s)=>a+TY[s.ty].p*RANKM[s.r],0)||1;
 function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=S.stats.ap||[]).push(P);
  if(has('recluta')){const c=capsule();addSoldier(c.ty);toast(`Reclutamiento: +1 ${TY[c.ty].n}`,'#9fd8ff')}
  const fight=()=>{const P2=power(lap===3),buff=clamp(power(lap===3,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',zone:S.zone,fort:lap-1,veh:S.veh,squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.3,1.35,1.5][lap]*rivMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.1,1.25,1.4][lap]*rivMods().w,imul:[0,.95,.85,.8][lap],garr:[0,3,4,5][lap]+rivMods().g,canRevive:S.adRevive},m=>{
+  subOpen('fa',{type:'asalto',zone:S.zone,fort:lap-1,veh:S.veh,vehs:allVeh(),airs:airsNow(),bossm:lap===3?bossM():1,squad:S.squad.map(s=>({ty:s.ty,r:s.r})),buff,emul:[0,1.3,1.35,1.5][lap]*rivMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.1,1.25,1.4][lap]*rivMods().w,imul:[0,.95,.85,.8][lap],garr:[0,3,4,5][lap]+rivMods().g,canRevive:S.adRevive},m=>{
    S.hpm=1;if(m.revived&&S.adRevive)S.adRevive=false;
    const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.5).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    if(!m.win){S.st='over';return finish(false)}
@@ -388,8 +416,8 @@ function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=
    if(lap===3){S.st='over';return finish(true)}
    SND.win();confetti();card(`<h1>¡Victoria!</h1><p>${FORTN[lap]} conquistado · ${starsH(m.stars)} · +${coins} monedas.</p>${rd?`<p class="note">El rival pierde ${rd} mejora${rd>1?'s':''} tras la derrota del fuerte.</p>`:''}${casu}<h2>Elegí tu botín</h2><div class="col">${btn(0,'Cápsula dorada asegurada','','Un soldado élite')}${btn(1,'Mejora de tropa','','+20 % a una etiqueta al azar')}${btn(2,'Fortificación gratis','','La próxima mejora de casilla no cuesta')}</div>`,
     [()=>{const t=pc('dorada');addSoldier(t);next()},()=>{const g=pick(Object.keys(TAGN));S.up[g]+=.2;toast(`${TAGN[g]} +20 %`,'#ffc531');next()},()=>{S.freeFort=true;next()}]);
-   const next=()=>{hide();S.lap++;S.adReroll=true;S.luckRe=true;escalate();toast(`¡Vuelta ${S.lap}!`,'#ffc531');cont()}})};
- card(`<h1>${FORTN[lap]}</h1><p>Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.</p>${bars(P,F)}${rivNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
+   const next=()=>{hide();S.lap++;S.adReroll=true;S.luckRe=true;escalate();lapUnlock(cont)}})};
+ card(`<h1>${FORTN[lap]}</h1><p>${lap===3?`Todo tu ejército (${Math.min(15,S.squad.length)} soldados${allVeh().length?' + '+allVeh().length+' vehículo'+(allVeh().length>1?'s':''):''}) contra el jefe robot. <b>Vida del jefe ×${bossM().toFixed(2)}</b> por las mejoras del rival.`:`Fin de la vuelta ${lap}: tu pelotón asalta el fuerte.`}</p>${bars(P,F)}${rivNote()}<p class="note">Fuerza de tu ejército frente a la del fuerte. En el asalto podés lanzar ataques aéreos y la carga.</p><div class="row">${btn(0,'¡Al asalto!','main')}</div>`,[fight])}
 function finish(win){if(win){SND.win();confetti()}else SND.lose();const medals=(win?3:S.lap-1)*10+S.squad.length+Math.floor(S.coins/10);S.medals=medals;
  const before=unlocked();OPS++;store.set('ops',OPS);const nuevos=unlocked().filter(t=>!before.includes(t));addMed(medals);
  const show=doubled=>card(`<h1>${win?'¡Operación cumplida!':'Operación terminada'}</h1><p>${win?'Conquistaste los tres fuertes.':`Llegaste a la vuelta ${S.lap}.`}</p><p>Medallas ganadas: <b>${medals*(doubled?2:1)}</b>${doubled?' (duplicadas)':''} · Total: <b>${MED}</b></p><p class="note">Soldados: ${S.squad.length} · Turnos: ${S.stats.turns}</p>${nuevos.length?`<h2>¡Soldado nuevo desbloqueado!</h2><div class="got">${nuevos.map(t=>bustSpan(t,CAPS.dorada.includes(t)?'dorada':CAPS.azul.includes(t)?'azul':'verde')).join('')}</div><p class="note">Ya puede aparecer en la garra y en el tablero.</p>`:''}<div class="row">${doubled?'':btn(0,'Duplicar medallas','','viendo un anuncio (simulado)')}${btn(1,'Cuartel general','','Gastá tus medallas')}${btn(2,'Nueva operación','main')}</div>`,
@@ -427,7 +455,7 @@ function tryFort(p){const T=S.tiles[p],D=TILES[T.t];if(!D.up)return toast('Esta 
   [()=>{S.coins-=c;if(!c)S.freeFort=false;T.lv++;hide();fortMode=false;toast(`${D.n} nivel ${T.lv}`,'#ffc531')},()=>{hide()}])}
 
 // ---------- Entrada ----------
-const BTN={roll:{x:110,y:1150,w:500,h:110},reroll:{x:40,y:1170,w:300,h:84},ad:{x:380,y:1170,w:300,h:84},fort:{x:470,y:150,w:210,h:64},sum:{x:200,y:1080,w:320,h:60}};
+const BTN={shop:{x:230,y:1000,w:260,h:76},roll:{x:110,y:1150,w:500,h:110},reroll:{x:40,y:1170,w:300,h:84},ad:{x:380,y:1170,w:300,h:84},fort:{x:470,y:150,w:210,h:64},sum:{x:200,y:1080,w:320,h:60}};
 let diceBox=[];
 const inside=(p,b)=>p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
 function toL(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
@@ -436,6 +464,7 @@ cv.addEventListener('pointerdown',e=>{if(!S||ov.classList.contains('on'))return;
  if(inside(p,BTN.fort)&&['roll','pick'].includes(S.st)){fortMode=!fortMode;return}
  if(fortMode){const t=tileAt(p);if(t>=0)tryFort(t);else fortMode=false;return}
  if(S.st==='roll'&&inside(p,BTN.roll))return roll();
+ if(S.st==='roll'&&inside(p,BTN.shop))return openShop();
  if(S.st==='pick'&&S.rollT>=1){for(const d of diceBox)if(inside(p,d))return choose(d.i);
   if(S.mandoDice>0&&S.dice.length>=2&&inside(p,BTN.sum))return choose('sum');
   if(inside(p,BTN.reroll)&&(S.coins>=15||freeRe()))return reroll(true);if(inside(p,BTN.ad)&&S.adReroll)return fakeAd(()=>reroll(false))}
@@ -478,7 +507,7 @@ function drawHUD(t){rr(10,10,W-20,128,18);ctx.fillStyle='rgba(27,26,18,.86)';ctx
  const g='gen_'+S.gen;ctx.drawImage(IM[g],18,18,112,112);
  if(IM.ui_coin&&IM.ui_coin.naturalWidth)ctx.drawImage(IM.ui_coin,144,30,32,32);else{ctx.fillStyle='#ffc531';ctx.beginPath();ctx.arc(160,46,15,0,TAU);ctx.fill()}txt(String(S.coins),184,47,32,'#ffc531','left');
  txt(`Fuerza ${power(S.lap===3)}`,300,47,26,'#c9e59a','left');if(S.hpm!==1)txt(`Salud ${S.hpm>1?'+':''}${Math.round((S.hpm-1)*100)} %`,300,78,20,S.hpm>1?'#9fd8ff':'#ff8a7a','left');if(S.skip>0)txt('Turno perdido pendiente',470,78,18,'#ff8a7a','left');
- const vtxt=[S.veh?VEH[S.veh].n:null,S.mandoDice?`Dado de mando ×${S.mandoDice}`:null,...S.perks.map(p=>PERKS.find(x=>x.id===p).n)].filter(Boolean).join(' · ');
+ const vtxt=[...allVeh().map(v=>VEH[v].n),S.mandoDice?`Dado de mando ×${S.mandoDice}`:null,...S.perks.map(p=>PERKS.find(x=>x.id===p).n)].filter(Boolean).join(' · ');
  txt(vtxt||'Sin vehículo ni ventajas',148,82,17,'#d8d0b0','left',FONT,600);
  // pelotón agrupado
  const grp={};for(const s of S.squad){const key=s.ty+'|'+s.r;grp[key]=(grp[key]||0)+1}
@@ -495,7 +524,8 @@ function drawHUD(t){rr(10,10,W-20,128,18);ctx.fillStyle='rgba(27,26,18,.86)';ctx
 function drawPanel(t){rr(10,860,W-20,410,24);ctx.fillStyle='rgba(27,26,18,.9)';ctx.fill();diceBox=[];
  if(S.st==='roll'){txt(S.extra?'¡Tirada extra!':'Tu turno',W/2,920,30,'#fff','center',STENCIL,400);txt('Tirás 2 dados y usás uno · si salen iguales, tirás de nuevo',W/2,965,20,'#c9d6a3');
   const b=BTN.roll;rr(b.x,b.y,b.w,b.h,26);ctx.fillStyle='#e5484d';ctx.fill();ctx.strokeStyle='#1b1a12';ctx.lineWidth=4;ctx.stroke();txt('TIRAR LOS DADOS',W/2,b.y+b.h/2,30,'#fff','center',STENCIL,400);
-  ctx.drawImage(IM.d5,b.x+16,b.y+22,66,66);ctx.drawImage(IM.d2,b.x+b.w-82,b.y+22,66,66);return}
+  ctx.drawImage(IM.d5,b.x+16,b.y+22,66,66);ctx.drawImage(IM.d2,b.x+b.w-82,b.y+22,66,66);
+  {const q=BTN.shop;rr(q.x,q.y,q.w,q.h,18);ctx.fillStyle='#3f5220';ctx.fill();ctx.strokeStyle='#ffc531';ctx.lineWidth=3;ctx.stroke();txt('TIENDA',q.x+q.w/2-16,q.y+q.h/2,28,'#ffc531','center',STENCIL,400);ctx.drawImage(IM.ui_coin||IM.d5,q.x+q.w-62,q.y+18,40,40)}return}
  if(S.st==='pick'){const n=S.dice.length,sz=n===3?132:150,gap=n===3?212:250,x0=W/2-gap*(n-1)/2;
   txt(S.rollT<1?'Tirando…':'Elegí qué dado usar',W/2,898,26,'#fff','center',FONT,800);
   S.dice.forEach((v,i)=>{const x=x0+i*gap,y=1000,sp=S.rollT<1;const face=sp?ri(1,6):v,a=sp?Math.sin(S.rollT*40)*.3:0;
@@ -524,7 +554,7 @@ function start(){
  let done=false;const go=()=>{if(done)return;done=true;sp.style.opacity=0;setTimeout(()=>sp.remove(),520);showIntro()};
  sp.onclick=go;setTimeout(go,2200)}
 requestAnimationFrame(frame);
-window.__t={finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
+window.__t={assault,finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
 {const b=document.getElementById('sndb');b.innerHTML=SNDICON(SND.on);b.onclick=e=>{e.stopPropagation();SND.setOn(!SND.on);if(SND.on)SND.click()}}
 </script>
 </body>
