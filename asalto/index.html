@@ -160,7 +160,7 @@ const VT={
  arti:{n:'Artillería',kind:'tank',spd:30,range:900,rof:3.4,dmg:85,splash:120,mx:110,my:120,sw:80,y:LANE0+LANEH+6,fly:0,lob:1},
  cohetes:{n:'Camión lanzacohetes',kind:'rocket',spd:60,range:700,rof:3,dmg:40,splash:60,mx:80,my:100,sw:75,y:LANE0+8,fly:0,salvo:4}};
 function mkEnemy(kind,x,y){
- const D={robot:{hp:95,dmg:8,rof:1,range:220,spd:44},heavy:{hp:480,dmg:18,rof:1.2,range:210,spd:26},arty:{hp:240,dmg:34,rof:3.2,range:1200,spd:0},boss:{hp:9000,dmg:34,rof:2.4,range:120,spd:16}}[kind];
+ const D={robot:{hp:95,dmg:8,rof:1,range:220,spd:44},heavy:{hp:480,dmg:18,rof:1.2,range:210,spd:26},elite:{hp:420,dmg:16,rof:.9,range:290,spd:38},arty:{hp:240,dmg:34,rof:3.2,range:1200,spd:0},boss:{hp:9000,dmg:34,rof:2.4,range:120,spd:16}}[kind];
  return{side:'e',kind,x,y,hp:D.hp,max:D.hp,dmg:D.dmg,rof:D.rof,range:D.range,spd:D.spd,cool:rnd(.3,1.2),walk:rnd(0,6),stun:0,hit:0,struct:kind==='arty',phase:1,charging:0,em:0};
 }
 const liveWall=()=>B.walls.find(w=>w.hp>0);
@@ -195,7 +195,7 @@ function hurtE(e,amt,src){
  if(e.hp<=0)return;let a=amt;
  if(e.struct){if(src==='rocket')a*=2;else if(src==='grenade'||src==='air')a*=1.5;if(e.wall&&(src==='rocket'||src==='grenade')&&B.S['Explosivos'].lv===2)a*=2}
  if(e.kind==='boss'){if(src==='rocket')a*=1.5;else if(src==='bullet'||src==='mg'||src==='pistol'||src==='sniper'||src==='eb')a*=.4}
- if(e.kind==='heavy'&&(src==='bullet'||src==='mg'||src==='pistol'))a*=.65;
+ if(e.kind==='heavy'&&(src==='bullet'||src==='mg'||src==='pistol'))a*=.65;if(e.kind==='elite'&&(src==='bullet'||src==='mg'||src==='pistol'))a*=.85;
  e.hp-=a;e.hit=.12;
  if(e.hp<=0){e.hp=0;
   if(e.wall){B.fx.push({k:'boom',x:e.x,y:740,t:0,r:160});B.fx.push({k:'boom',x:e.x,y:620,t:-.15,r:120});shake=24;boom(true);say('¡MURALLA ABAJO!',B.cam+VW/2,620,'#ffc531',36,1.6);for(const t of B.turrets)if(t.wall===e&&t.hp>0){t.hp=0;bits(t.x,t.y,16)}}
@@ -212,7 +212,7 @@ function splash(x,y,r,dmg,side,src){
  if(side==='u'){for(const e of aliveE())if(Math.hypot(e.x-x,(e.y-y)*1.4)<r+(e.kind==='boss'?50:0))hurtE(e,dmg,src);const w=liveWall();if(w&&Math.abs(w.x-x)<r+30)hurtE(w,dmg,src);if(!w&&B.flag.hp>0&&Math.abs(B.flag.x-x)<r)hurtE(B.flag,dmg,src)}
  else for(const u of aliveU())if(Math.hypot(u.x-x,(u.y-y)*1.4)<r)hurtU(u,dmg);
 }
-function bits(x,y,n){for(let i=0;i<n;i++)B.fx.push({k:'bit',x,y,vx:rnd(-260,260),vy:rnd(-460,-120),t:0,life:rnd(.7,1.3),rot:rnd(0,TAU),c:Math.random()<.5?'#9aa3ad':'#5b636d',sh:Math.floor(rnd(0,3))});for(let i=0;i<6;i++)B.fx.push({k:'smoke',x:x+rnd(-20,20),y:y+rnd(-20,20),t:0,life:rnd(.6,1),r:rnd(14,26)})}
+function bits(x,y,n){for(let i=0;i<n;i++)B.fx.push({k:'bit',x,y,vx:rnd(-260,260),vy:rnd(-460,-120),t:0,life:rnd(.7,1.3),rot:rnd(0,TAU),c:Math.random()<.5?'#9aa3ad':'#5b636d',sh:Math.floor(rnd(0,3)),pn:['part_gear','part_plate','part_spring','part_screw','part_piston','part_plate2'][Math.floor(rnd(0,6))]});for(let i=0;i<6;i++)B.fx.push({k:'smoke',x:x+rnd(-20,20),y:y+rnd(-20,20),t:0,life:rnd(.6,1),r:rnd(14,26)})}
 function say(s,x,y,c='#fff',size=28,life=1){B.texts.push({s,x,y,c,size,t:0,life})}
 const AIR={bomb:{n:'Bomba',cd:8,c:'#e5484d'},carpet:{n:'Alfombra',cd:15,c:'#ffc531'},missile:{n:'Misiles',cd:12,c:'#7ad0ff'},napalm:{n:'Napalm',cd:14,c:'#ff8a3a'}};
 let airs=['bomb'];
@@ -225,7 +225,7 @@ function update(dt){
  B.t+=dt;for(const k in B.acd)B.acd[k]=Math.max(0,B.acd[k]-dt);B.cd=B.acd[B.air]||0;B.charge=Math.max(0,B.charge-dt);
  const cm=B.charge>0?1.3:1,w=liveWall();
  // Oleadas de Metalos
- B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.F.amb?B.cam+VW+50:spawnPt();const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=2&&(ambLap>=3?i%2===1:i%4===3)?'heavy':'robot'):'robot';const ne=mkEnemy(k,sx+(B.F.amb?i*26:i*5),LANE0+Math.floor(rnd(0,5))*LANEH);if(!B.F.amb)ne.em=.7+i*.25;B.e.push(ne)}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0){const nh=mkEnemy('heavy',sx+(B.F.amb?30:0),LANE0+2*LANEH);if(!B.F.amb)nh.em=1.2;B.e.push(nh)}}
+ B.wave-=dt;if(B.wave<=0&&(B.F.amb?B.waves<B.F.total:B.flag.hp>0)){B.wave=B.F.wave[0]*imul;B.waves++;const sx=B.F.amb?B.cam+VW+50:spawnPt();const nW=Math.ceil(B.F.wave[1]*wmul);for(let i=0;i<nW;i++){const k=B.F.amb?(ambLap>=2&&(ambLap>=3?i%2===1:i%4===3)?'heavy':ambLap>=3&&i%5===4?'elite':'robot'):(fortIdx===2&&i%6===5?'elite':'robot');const ne=mkEnemy(k,sx+(B.F.amb?i*26:i*5),LANE0+Math.floor(rnd(0,5))*LANEH);if(!B.F.amb)ne.em=.7+i*.25;B.e.push(ne)}if(B.F.wave[2]&&B.waves%B.F.wave[2]===0){const nh=mkEnemy('heavy',sx+(B.F.amb?30:0),LANE0+2*LANEH);if(!B.F.amb)nh.em=1.2;B.e.push(nh)}}
  // Unidades
  const front=aliveU().reduce((m,u)=>Math.max(m,u.x),0);
  for(const u of B.u){
@@ -273,7 +273,7 @@ function update(dt){
    if(e.wait>0){e.wait-=dt;continue}
    if(e.hp<e.max*.6&&e.phase===1){e.phase=2;say('¡Fase 2: cañón!',B.cam+VW/2,620,'#e5484d',32,1.4)}
    if(e.hp<e.max*.3&&e.phase===2){e.phase=3;e.spd*=1.4;e.call=1;say('¡Fase 3: refuerzos y misiles!',B.cam+VW/2,620,'#e5484d',32,1.6)}
-   if(e.phase===3){e.call-=dt;if(e.call<=0){e.call=7;for(let i=0;i<3;i++){const ne=mkEnemy(i===1?'heavy':'robot',e.x+60+i*8,LANE0+[0,2,4][i]*LANEH);ne.em=.6+i*.2;B.e.push(ne)}for(let i=0;i<4;i++){const u=us[Math.floor(Math.random()*us.length)];B.shells.push({x:u.x+rnd(-20,20),y:u.y,t:-i*.25,dur:1,from:e})}}}
+   if(e.phase===3){e.call-=dt;if(e.call<=0){e.call=7;for(let i=0;i<3;i++){const ne=mkEnemy(i===1?'heavy':i===2?'elite':'robot',e.x+60+i*8,LANE0+[0,2,4][i]*LANEH);ne.em=.6+i*.2;B.e.push(ne)}for(let i=0;i<4;i++){const u=us[Math.floor(Math.random()*us.length)];B.shells.push({x:u.x+rnd(-20,20),y:u.y,t:-i*.25,dur:1,from:e})}}}
    if(e.charging>0){e.charging-=dt;if(e.charging<=0){for(const u of us)if(u.x<e.x&&u.x>e.x-560&&Math.abs(u.y-e.y)<90)hurtU(u,80);B.fx.push({k:'beam',x:e.x-60,y:e.y-70,t:0});shake=22;boom(true)}continue}
    const near=us.filter(u=>Math.abs(u.x-e.x)<135);
    if(e.phase===2&&e.cool<=0&&!near.length){e.cool=5;e.charging=1.4;e.beamY=e.y;tone(200,1.4,'sawtooth',.05,3);continue}
@@ -321,7 +321,7 @@ function starP(c,x,y,R,r){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2
 const IM={},TN={};
 const TROOPS=['recluta','granadero','medico','ametrallador','franco','bazuca','zapador','comando','sargento'];
 const NAMES=[];for(const t of TROOPS)for(const p of['a','b','dead'])NAMES.push(t+'_'+p);
-NAMES.push('veh_jeep','veh_mg','veh_tracks','veh_turret','veh_heli','rsoldier_dead','rarty_dead','rheavy_dead','boss_dead','rsoldier_a','rsoldier_b','rheavy_a','rheavy_b','rarty_a','rarty_b','boss_a','boss_b','robot_beam','fort_turret','fort_cannon','fort_wall0','fort_wall1','fort_wall2','fort_debris','fort_flag','sc_sky','sc_far','sc_dunes','sc_sand','sc_cactus','sc_rocks','sc_barrels','sc_sandbags','sc_wire','sc_hedgehog','sc_tent','sc_sign');
+NAMES.push('rheavy_w','relite_a','relite_b','relite_dead','part_gear','part_screw','part_spring','part_plate','part_plate2','part_piston','part_spark','veh_jeep','veh_mg','veh_tracks','veh_turret','veh_heli','rsoldier_dead','rarty_dead','rheavy_dead','boss_dead','rsoldier_a','rsoldier_b','rheavy_a','rheavy_b','rarty_a','rarty_b','boss_a','boss_b','robot_beam','fort_turret','fort_cannon','fort_wall0','fort_wall1','fort_wall2','fort_debris','fort_flag','sc_sky','sc_far','sc_dunes','sc_sand','sc_cactus','sc_rocks','sc_barrels','sc_sandbags','sc_wire','sc_hedgehog','sc_tent','sc_sign');
 NAMES.push(...['b1','b2','b3'].flatMap(b=>[0,1,2].map(i=>'fort_'+b+'_'+i)),...['s','g','t'].flatMap(k=>[0,1,2].map(i=>'fort_wall_'+k+i)),'fort_gate0','fort_gate1','fort_x1','fort_x2','fort_x3','fort_tw1','fort_tw2','fort_radar','fort_chim','fort_wire','fort_crate','fort_drum','fort_bags');
 NAMES.push('ui_air_on','ui_air_off','ui_horn_on','ui_horn_glow','ui_horn_off','ui_x1','ui_x2','ui_star','ui_star_off');
 for(let i=1;i<=7;i++)NAMES.push('fx_boom'+i);
@@ -336,7 +336,7 @@ function P(c,nm,x,y,w,h,rot,px,py,fl,col){const im=IM[nm];if(!im||!im.naturalWid
 const asp=nm=>{const i=IM[nm];return i&&i.naturalWidth?i.naturalWidth/i.naturalHeight:1};
 // Personajes completos (una imagen por cuadro). A/B se alternan al caminar; el código agrega rebote, balanceo y retroceso.
 // SP[nombre]=[x de la cabeza (ancla), x boca del arma, y boca del arma, alto en px de la lámina]
-const SP={"recluta_a2": [0.3109, 0.995, 0.619, 598], "recluta_b2": [0.3683, 0.995, 0.626, 593], "recluta_a3": [0.3157, 0.995, 0.612, 598], "recluta_b3": [0.3551, 0.995, 0.615, 596], "granadero_a2": [0.4306, 0.995, 0.531, 598], "granadero_b2": [0.4873, 0.995, 0.554, 581], "granadero_a3": [0.4202, 0.995, 0.544, 598], "granadero_b3": [0.4551, 0.995, 0.555, 586], "medico_a2": [0.4947, 0.995, 0.575, 598], "medico_b2": [0.5027, 0.995, 0.591, 591], "medico_a3": [0.5801, 0.995, 0.566, 598], "medico_b3": [0.5949, 0.995, 0.577, 596], "ametrallador_a2": [0.3164, 0.995, 0.525, 598], "ametrallador_b2": [0.3326, 0.995, 0.536, 591], "ametrallador_a3": [0.352, 0.995, 0.594, 598], "ametrallador_b3": [0.3504, 0.995, 0.621, 588], "franco_a2": [0.3285, 0.995, 0.396, 598], "franco_b2": [0.3871, 0.995, 0.635, 591], "franco_a3": [0.2575, 0.995, 0.406, 598], "franco_b3": [0.2988, 0.995, 0.426, 586], "bazuca_a2": [0.404, 0.995, 0.298, 598], "bazuca_b2": [0.4107, 0.995, 0.303, 593], "bazuca_a3": [0.7775, 0.995, 0.212, 598], "bazuca_b3": [0.6073, 0.995, 0.214, 593], "zapador_a2": [0.475, 0.995, 0.512, 598], "zapador_b2": [0.5, 0.995, 0.54, 588], "zapador_a3": [0.5051, 0.995, 0.523, 598], "zapador_b3": [0.5228, 0.995, 0.561, 588], "comando_a2": [0.3941, 0.995, 0.558, 598], "comando_b2": [0.4037, 0.995, 0.574, 588], "comando_a3": [0.3953, 0.995, 0.579, 598], "comando_b3": [0.4465, 0.995, 0.589, 588], "sargento_a2": [0.3899, 0.995, 0.552, 598], "sargento_b2": [0.4123, 0.995, 0.568, 586], "sargento_a3": [0.3188, 0.995, 0.615, 598], "sargento_b3": [0.3551, 0.995, 0.63, 583], "desertor_a2": [0.3984, 0.995, 0.61, 598], "desertor_b2": [0.4308, 0.995, 0.63, 583], "desertor_a3": [0.4739, 0.995, 0.575, 598], "desertor_b3": [0.4787, 0.995, 0.59, 581],"desertor_a":[0.3326,1.0,0.421,590],"desertor_b":[0.346,1.0,0.417,590],"recluta_a":[0.3465,0.995,0.64,598],"recluta_b":[0.4016,0.995,0.66,588],"granadero_a":[0.4053,0.997,0.601,601],"granadero_b":[0.4376,0.995,0.604,592],"medico_a":[0.4455,0.997,0.532,597],"medico_b":[0.4586,0.994,0.54,590],"ametrallador_a":[0.3796,0.996,0.642,600],"ametrallador_b":[0.3795,0.996,0.645,592],"franco_a":[0.3625,0.996,0.658,606],"franco_b":[0.3612,0.998,0.657,602],"bazuca_a":[0.4221,0.995,0.442,607],"bazuca_b":[0.4196,0.998,0.443,602],"rsoldier_a":[0.6549,0.0,0.547,495],"rsoldier_b":[0.6376,0.0,0.555,490],"rheavy_a":[0.5471,0.0,0.478,483],"rheavy_b":[0.5391,0.002,0.491,480],"rarty_a":[0.5011,0.0,0.666,525],"rarty_b":[0.5057,0.003,0.662,521],"boss_a":[0.5965,0.0,0.702,668],"boss_b":[0.6075,0.001,0.704,668],"zapador_a":[0.3876,0.995,0.384,600],"zapador_b":[0.4036,0.995,0.381,592],"comando_a":[0.3724,0.995,0.398,600],"comando_b":[0.4091,0.995,0.517,595],"sargento_a":[0.4367,0.995,0.604,600],"sargento_b":[0.4574,0.995,0.607,592]};
+const SP={"recluta_a2": [0.3109, 0.995, 0.619, 598], "recluta_b2": [0.3683, 0.995, 0.626, 593], "recluta_a3": [0.3157, 0.995, 0.612, 598], "recluta_b3": [0.3551, 0.995, 0.615, 596], "granadero_a2": [0.4306, 0.995, 0.531, 598], "granadero_b2": [0.4873, 0.995, 0.554, 581], "granadero_a3": [0.4202, 0.995, 0.544, 598], "granadero_b3": [0.4551, 0.995, 0.555, 586], "medico_a2": [0.4947, 0.995, 0.575, 598], "medico_b2": [0.5027, 0.995, 0.591, 591], "medico_a3": [0.5801, 0.995, 0.566, 598], "medico_b3": [0.5949, 0.995, 0.577, 596], "ametrallador_a2": [0.3164, 0.995, 0.525, 598], "ametrallador_b2": [0.3326, 0.995, 0.536, 591], "ametrallador_a3": [0.352, 0.995, 0.594, 598], "ametrallador_b3": [0.3504, 0.995, 0.621, 588], "franco_a2": [0.3285, 0.995, 0.396, 598], "franco_b2": [0.3871, 0.995, 0.635, 591], "franco_a3": [0.2575, 0.995, 0.406, 598], "franco_b3": [0.2988, 0.995, 0.426, 586], "bazuca_a2": [0.404, 0.995, 0.298, 598], "bazuca_b2": [0.4107, 0.995, 0.303, 593], "bazuca_a3": [0.7775, 0.995, 0.212, 598], "bazuca_b3": [0.6073, 0.995, 0.214, 593], "zapador_a2": [0.475, 0.995, 0.512, 598], "zapador_b2": [0.5, 0.995, 0.54, 588], "zapador_a3": [0.5051, 0.995, 0.523, 598], "zapador_b3": [0.5228, 0.995, 0.561, 588], "comando_a2": [0.3941, 0.995, 0.558, 598], "comando_b2": [0.4037, 0.995, 0.574, 588], "comando_a3": [0.3953, 0.995, 0.579, 598], "comando_b3": [0.4465, 0.995, 0.589, 588], "sargento_a2": [0.3899, 0.995, 0.552, 598], "sargento_b2": [0.4123, 0.995, 0.568, 586], "sargento_a3": [0.3188, 0.995, 0.615, 598], "sargento_b3": [0.3551, 0.995, 0.63, 583], "desertor_a2": [0.3984, 0.995, 0.61, 598], "desertor_b2": [0.4308, 0.995, 0.63, 583], "desertor_a3": [0.4739, 0.995, 0.575, 598], "desertor_b3": [0.4787, 0.995, 0.59, 581], "desertor_a": [0.3326, 1.0, 0.421, 590], "desertor_b": [0.346, 1.0, 0.417, 590], "recluta_a": [0.3465, 0.995, 0.64, 598], "recluta_b": [0.4016, 0.995, 0.66, 588], "granadero_a": [0.4053, 0.997, 0.601, 601], "granadero_b": [0.4376, 0.995, 0.604, 592], "medico_a": [0.4455, 0.997, 0.532, 597], "medico_b": [0.4586, 0.994, 0.54, 590], "ametrallador_a": [0.3796, 0.996, 0.642, 600], "ametrallador_b": [0.3795, 0.996, 0.645, 592], "franco_a": [0.3625, 0.996, 0.658, 606], "franco_b": [0.3612, 0.998, 0.657, 602], "bazuca_a": [0.4221, 0.995, 0.442, 607], "bazuca_b": [0.4196, 0.998, 0.443, 602], "rsoldier_a": [0.6014, 0.0, 0.5, 330], "rsoldier_b": [0.6014, 0.0, 0.5, 330], "rheavy_a": [0.4764, 0.0, 0.5, 330], "rheavy_b": [0.4764, 0.0, 0.5, 330], "rarty_a": [0.5883, 0.0, 0.5, 330], "rarty_b": [0.5883, 0.0, 0.5, 330], "boss_a": [0.5965, 0.0, 0.702, 668], "boss_b": [0.6075, 0.001, 0.704, 668], "zapador_a": [0.3876, 0.995, 0.384, 600], "zapador_b": [0.4036, 0.995, 0.381, 592], "comando_a": [0.3724, 0.995, 0.398, 600], "comando_b": [0.4091, 0.995, 0.517, 595], "sargento_a": [0.4367, 0.995, 0.604, 600], "sargento_b": [0.4574, 0.995, 0.607, 592], "rheavy_w": [0.4764, 0.0, 0.5, 330], "relite_a": [0.5706, 0.0, 0.5, 330], "relite_b": [0.5706, 0.0, 0.5, 330], "rdron_a": [0.4956, 0.0, 0.5, 330], "rdron_b": [0.4956, 0.0, 0.5, 330]};
 function spr(c,nm,x,y,H,rot,fl,col){const m=SP[nm],w=H*asp(nm);P(c,nm,x,y,w,H,rot,m[0],1,fl,col);return w}
 function soldier(c,u,x,y,s,t){
  const T=TY[u.ty],ph=u.walk||0,id=u.ty;c.save();c.translate(x,y);c.scale(s,s);
@@ -371,13 +371,13 @@ function drawVeh(v,t){
 }
 function robot(e,x,y,t){
  const k=e.kind,ph=e.walk||0,fl=e.hit>.06?.55:0;ctx.save();ctx.translate(x,y);
- if(k==='boss'){const nm=e.phase>=3?'boss2_c':e.phase===2?'boss2_b':'boss2_a',W=470,H=W/asp(nm),bb=Math.sin(t*14)*1.5;
-  P(ctx,nm,0,6+bb,W,H,0,.5,1,fl);
-  if(e.phase>=3){const lw=86;P(ctx,'boss2_launch',W*.08,6+bb-H*.92,lw,lw/asp('boss2_launch'),0,.5,1)}
-  if(e.charging>0&&Math.sin(t*40)>0){ctx.globalAlpha=.5;ctx.drawImage(tint(nm,'#ff5b5b'),-W/2,6+bb-H,W,H);ctx.globalAlpha=1}
+ if(k==='boss'){const nm=e.phase>=3?'boss2_c':e.phase===2?'boss2_b':'boss2_a',W=500,H=W/asp(nm),bb=Math.sin(t*14)*1.5;
+  P(ctx,nm,0,6+bb,W,H,0,.5,1,fl*.5);
+    if(e.charging>0&&Math.sin(t*40)>0){ctx.globalAlpha=.5;ctx.drawImage(tint(nm,'#ff5b5b'),-W/2,6+bb-H,W,H);ctx.globalAlpha=1}
  }else{
   let nm,H,bob=-Math.abs(Math.sin(ph))*2.5;
-  if(k==='heavy'){nm=e.hp<e.max*.5?'rheavy_b':'rheavy_a';H=118;bob=-Math.abs(Math.sin(ph*1.4))*4}
+  if(k==='heavy'){nm=e.hp<e.max*.5?'rheavy_b':Math.floor(ph*1.4/Math.PI)%2?'rheavy_w':'rheavy_a';H=118;bob=-Math.abs(Math.sin(ph*1.4))*4}
+  else if(k==='elite'){nm='relite_'+(Math.floor(ph/Math.PI)%2?'b':'a');H=132}
   else{const fr=Math.floor(ph/Math.PI)%2?'b':'a';nm=(k==='arty'?'rarty_':'rsoldier_')+fr;H=k==='arty'?118:112}
   const rec=e.flashT>0?e.flashT*10:0;
   spr(ctx,nm,rec,bob,H,Math.sin(ph)*.025,fl);
@@ -441,19 +441,19 @@ function draw(now){
  for(const v of B.v||[])ents.push({o:v,k:'v'});ents.sort((a,b)=>a.o.y-b.o.y);
  for(const it of ents){const o=it.o;if(it.k==='v'){drawVeh(o,t);continue}const emA=o.em>0?Math.max(0,1-o.em/(o.kind==='boss'?2.5:1.4)):1;if(o.em>0&&emA<=0)continue;ctx.globalAlpha=emA;ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(o.x,o.y,o.kind==='boss'?125:26,o.kind==='boss'?20:7,0,0,TAU);ctx.fill();
   if(it.k==='u'){soldier(ctx,o,o.x,o.y,o.scale,t);if(!o.down&&o.hp<o.max)hpBar(o.x,o.y-104*o.scale,40,o.hp/o.max,'#5ee07a');if(!o.down&&o.shield>0){rr(o.x-20,o.y-111*o.scale,40*Math.min(1,o.shield/(o.max*.25)),4,2);ctx.fillStyle='#5fc6ea';ctx.fill()}}
-  else{robot(o,o.x,o.y,t);if(o.hp<o.max&&o.kind!=='boss')hpBar(o.x,o.y-(o.kind==='heavy'?146:122),44,o.hp/o.max,'#e5484d')}ctx.globalAlpha=1}
+  else{robot(o,o.x,o.y,t);if(o.hp<o.max&&o.kind!=='boss')hpBar(o.x,o.y-(o.kind==='heavy'?146:o.kind==='elite'?154:122),44,o.hp/o.max,'#e5484d')}ctx.globalAlpha=1}
  drawPillars();
  for(const tr of B.turrets){if(tr.hp<=0)continue;P(ctx,'fort_turret',tr.x,tr.y+8,92,92/asp('fort_turret'),0,.5,1,tr.hit>0?.5:0);ctx.save();ctx.translate(tr.x,tr.y-28);ctx.rotate(tr.ang+Math.PI);P(ctx,'fort_cannon',0,0,70,70/asp('fort_cannon'),0,.82,.5,tr.hit>0?.5:0);ctx.restore();hpBar(tr.x,tr.y-62,50,tr.hp/tr.max,'#e5484d')}
  for(const p of B.proj){if(p.kind==='grenade'){P(ctx,'fx_grenade',p.x,p.y,18,18/asp('fx_grenade'),(p.x+p.y)*.05,.5,.5)}else if(p.kind==='rocket'){const a=Math.atan2(p.ty-p.sy,p.tx-p.sx);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);P(ctx,'fx_rocket1',8,0,46,46/asp('fx_rocket1'),0,.75,.5);ctx.restore()}else{const a=Math.atan2(p.ty-p.sy,p.tx-p.sx);ctx.strokeStyle=p.side==='u'?'#ffe066':'#ff5b5b';ctx.lineWidth=p.kind==='mg'?3:4;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-Math.cos(a)*16,p.y-Math.sin(a)*16);ctx.stroke()}}
  for(const f of B.fx){const q=f.t/(f.life||.6);
   if(f.k==='boom'&&f.t>=0){const r=f.r*(.55+.45*Math.min(1,q*3)),fr=Math.min(6,Math.floor(q*7))+1;ctx.globalAlpha=q>.75?(1-q)*4:1;const w=r*1.7;P(ctx,'fx_boom'+fr,f.x,f.y-r*.1,w,w/asp('fx_boom'+fr),0,.5,.6);ctx.globalAlpha=1}
-  if(f.k==='bit'){ctx.globalAlpha=1-q;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillStyle=f.c;ctx.strokeStyle=f.c;ctx.lineWidth=3;if(f.sh===0){ctx.beginPath();for(let i=0;i<12;i++){const a=i*TAU/12,r=i%2?5:8;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill()}else if(f.sh===1){ctx.beginPath();for(let i=0;i<16;i++)ctx.lineTo(-8+i,Math.sin(i*1.5)*4);ctx.stroke()}else ctx.fillRect(-4,-4,8,8);ctx.restore();ctx.globalAlpha=1}
-  if(f.k==='wreck'){const nm=f.kind==='boss'?'boss2_dead':f.kind==='heavy'?'rheavy_dead':f.kind==='arty'?'rarty_dead':'rsoldier_dead',w=f.kind==='boss'?440:f.kind==='heavy'?150:125;ctx.globalAlpha=q<.6?1:Math.max(0,(1-q)/.4);P(ctx,nm,f.x,f.y+6,w,w/asp(nm),0,.5,1);ctx.globalAlpha=1}
+  if(f.k==='bit'&&f.pn&&IM[f.pn]&&IM[f.pn].naturalWidth){ctx.globalAlpha=1-q;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);const w=26,h=w*IM[f.pn].naturalHeight/IM[f.pn].naturalWidth;ctx.drawImage(IM[f.pn],-w/2,-h/2,w,h);ctx.restore();ctx.globalAlpha=1}else if(f.k==='bit'){ctx.globalAlpha=1-q;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillStyle=f.c;ctx.strokeStyle=f.c;ctx.lineWidth=3;if(f.sh===0){ctx.beginPath();for(let i=0;i<12;i++){const a=i*TAU/12,r=i%2?5:8;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill()}else if(f.sh===1){ctx.beginPath();for(let i=0;i<16;i++)ctx.lineTo(-8+i,Math.sin(i*1.5)*4);ctx.stroke()}else ctx.fillRect(-4,-4,8,8);ctx.restore();ctx.globalAlpha=1}
+  if(f.k==='wreck'){const nm=f.kind==='boss'?'boss2_dead':f.kind==='heavy'?'rheavy_dead':f.kind==='arty'?'rarty_dead':f.kind==='elite'?'relite_dead':'rsoldier_dead',w=f.kind==='boss'?440:f.kind==='heavy'?150:f.kind==='elite'?150:125;ctx.globalAlpha=q<.6?1:Math.max(0,(1-q)/.4);P(ctx,nm,f.x,f.y+6,w,w/asp(nm),0,.5,1);ctx.globalAlpha=1}
   if(f.k==='smoke'){ctx.globalAlpha=(1-q)*.7;const sw=f.r*2*(1+q);P(ctx,'fx_smoke1',f.x,f.y-q*20,sw,sw/asp('fx_smoke1'),q,.5,.5);ctx.globalAlpha=1}
   if(f.k==='tracer'){ctx.globalAlpha=1-q*1.6;ctx.strokeStyle='#fff6a8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(f.x1,f.y1);ctx.lineTo(f.x2,f.y2);ctx.stroke();ctx.globalAlpha=1}
   if(f.k==='spark'){const w=26*(1-q*.6);P(ctx,'fx_spark1',f.x,f.y,w,w,0,.5,.5)}
   if(f.k==='heal'){ctx.globalAlpha=1-q;txt('+',f.x,f.y,30,'#3ccf6a');ctx.globalAlpha=1}
-  if(f.k==='beam'){ctx.globalAlpha=1-q;P(ctx,'robot_beam',f.x,f.y,560,64,0,1,.5);ctx.globalAlpha=1}}
+  if(f.k==='beam'){ctx.globalAlpha=1-q;P(ctx,'robot_beam',f.x,f.y,560,84,0,1,.5);ctx.globalAlpha=1}}
  const bo=B.boss;if(bo&&bo.hp>0&&bo.charging>0){ctx.fillStyle=`rgba(229,72,77,${.15+.15*Math.abs(Math.sin(t*12))})`;ctx.fillRect(bo.x-620,bo.y-90,560,180);txt('¡CUIDADO!',bo.x-330,bo.y-120,30,'#e5484d','center',STENCIL,400,'#fff')}
  for(const x of B.texts){const f=x.t/x.life;ctx.globalAlpha=f>.7?(1-f)/.3:1;txt(x.s,x.x,x.y-f*40,x.size*(f<.1?.7+f*3:1),x.c,'center',STENCIL,400,'#1b1a12');ctx.globalAlpha=1}
  ctx.restore();
