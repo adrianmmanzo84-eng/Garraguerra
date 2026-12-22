@@ -2,12 +2,17 @@
 <html lang="es">
 <head>
 <link rel="icon" href="assets/ui_icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f2616">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Claws of War">
+<link rel="apple-touch-icon" href="assets/icon_192.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>CLAWS OF WAR – operación completa</title>
 <meta name="claude:search" content="Prototipo jugable del tablero de campaña de un juego casual de ejército de caricatura: 16 casillas en perspectiva, se tiran 2 dados y se elige 1, casillas con efectos (cuartel con garra, suministros, arsenal, taller, paracaidistas, campo minado, emboscada, eventos, puesto de mando), fortificación de casillas, patrulla enemiga y 3 vueltas que terminan en asaltos a fuertes.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#1d2414,#12170c);--ink:#2b2416;--olive:#556b2f;--gold:#ffc531;--red:#e5484d}
 *{box-sizing:border-box;min-width:0}
@@ -159,8 +164,9 @@ function power(boss,noVeh){const fv=fieldVeh();let p=fieldSold().reduce((a,s)=>a
 function loseSoldier(){if(!S.squad.length)return null;const s=S.squad.splice(Math.floor(Math.random()*S.squad.length),1)[0];return s}
 // ---------- Desbloqueo de soldados con el tiempo ----------
 const UNLOCKS=[['recluta',0],['granadero',0],['medico',0],['ametrallador',0],['franco',1],['zapador',2],['bazuca',3],['comando',5],['sargento',7]];
+const DEBUG=(()=>{try{const m=location.search.match(/[?&]debug=([01])/);if(m){localStorage.setItem('gg.debug',m[1])}return localStorage.getItem('gg.debug')==='1'}catch(e){return false}})();
 const store={get(n,d){try{const v=localStorage.getItem('gg.'+n);return v==null?d:JSON.parse(v)}catch(e){return d}},set(n,v){try{localStorage.setItem('gg.'+n,JSON.stringify(v))}catch(e){}}};
-let OPS=store.get('ops',0),ALLUNL=store.get('all',false),MED=store.get('med',0),HQ=store.get('hq',{});
+let OPS=store.get('ops',0),ALLUNL=DEBUG&&store.get('all',false),MED=store.get('med',0),HQ=store.get('hq',{});
 const hq=k=>HQ[k]||0;
 let ARM=store.get('arm',{});const armL=ty=>ARM[ty]||{a:0,w:0,s:0};const mkOf=ty=>{const u=armL(ty),n=u.a+u.w+u.s;return n>=7?3:n>=4?2:1};
 const unlocked=()=>UNLOCKS.filter(u=>ALLUNL||OPS>=u[1]).map(u=>u[0]);
@@ -218,7 +224,9 @@ const btn=(i,label,cls='',sub='',dis=false)=>`<button data-i="${i}" class="${cls
 const tileImg=t=>`<img class="tile" src="assets/t_${t}.png" alt="">`;
 const bustSrc=ty=>mkOf(ty)>1?`assets/bust_${ty}${mkOf(ty)}.png`:`assets/${TY[ty].b}_bust.png`;
 const bustSpan=(ty,c)=>`<span class="${c||''}"><img src="${bustSrc(ty)}" alt="">${TY[ty].n}${mkOf(ty)>1?` <img src="assets/chev${mkOf(ty)}.png" alt="Mk ${mkOf(ty)}" style="width:18px;height:18px;vertical-align:middle">`:''}</span>`;
-function fakeAd(cb){SND.arp([0,4,7],.1,'triangle',.04,.12);let n=3;card(`<h1>Anuncio</h1><div class="adbox">Espacio de anuncio con recompensa<b id="adn">3</b></div><p class="note">Simulado: en el juego real acá va el anuncio.</p>`,[]);
+// Anuncios con recompensa. Para usar anuncios reales, definir window.ClawsAds={showRewarded(onReward,onFail){…}} (ver README, «Publicar como app»). Sin proveedor se simula.
+function fakeAd(cb){if(window.ClawsAds&&typeof window.ClawsAds.showRewarded==='function'){try{return window.ClawsAds.showRewarded(()=>{hide();cb()},()=>{hide();toast('El anuncio no está disponible ahora','#ff8a7a')})}catch(e){}}
+ SND.arp([0,4,7],.1,'triangle',.04,.12);let n=3;card(`<h1>Anuncio</h1><div class="adbox">Espacio de anuncio con recompensa<b id="adn">3</b></div><p class="note">${DEBUG?'Simulado: en el juego real acá va el anuncio.':'Gracias por apoyar el juego.'}</p>`,[]);
  const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);hide();cb()}},window.__fast?10:1000)}
 
 // ---------- Cuartel general: mejoras permanentes con medallas + anuncios simulados ----------
@@ -237,7 +245,7 @@ function showHQ(back){const L=adsLeft();
  <div class="hq">${HQU.map((u,i)=>{const lv=hq(u.k),mx=lv>=u.max,c=u.cost[lv];return btn(i,`<img class="ic" src="assets/ui_${HQIC[u.k]}.png" alt="">${u.n} ${'●'.repeat(lv)}${'○'.repeat(u.max-lv)}`,mx?'maxed':'',mx?`${u.d} · máximo`:`${u.d} · ${c} medallas`,mx||MED<c)}).join('')}</div>
  <div class="row">${btn(8,'<img src="assets/arm_weapon.png" alt="" style="width:34px;vertical-align:middle;margin-right:8px">Armería','main','Mejorá armadura, armas y habilidades de cada unidad')}</div>
   <div class="row">${btn(5,`Ver un anuncio: +${ADMED} medallas`,'',L>0?`Simulado · te quedan ${L} hoy`:'Ya viste los de hoy',L<=0)}</div>
- <div class="row">${btn(6,'Volver','main')}${btn(7,'(prueba) +200 medallas','')}</div>`,
+ <div class="row">${btn(6,'Volver','main')}${DEBUG?btn(7,'(prueba) +200 medallas',''):''}</div>`,
  [...HQU.map((u,i)=>()=>{const lv=hq(u.k),c=u.cost[lv];if(lv>=u.max||MED<c)return;MED-=c;store.set('med',MED);HQ[u.k]=lv+1;store.set('hq',HQ);showHQ(back)}),
   ()=>{if(adsLeft()<=0)return;fakeAd(()=>{adUsedToday();addMed(ADMED);showHQ(back)})},
   ()=>back(),()=>{addMed(200);showHQ(back)},()=>armory(back)])}
@@ -285,7 +293,7 @@ function showIntro(){card(`<img class="logo" src="assets/ui_logo.png" alt="CLAWS
  <p class="note">Operaciones jugadas: ${OPS}. Cada operación que terminás desbloquea soldados mejores.</p>
  <div class="row">${btn(4,'Cuartel general','',`${MED} medallas · mejoras permanentes`)}</div>
  <div class="row">${btn(5,'Cómo se juega','')}</div>
- <div class="row">${btn(3,ALLUNL?'Volver al progreso normal':'Desbloquear todo (para probar)','')}</div>`,
+ ${DEBUG?`<div class="row">${btn(3,ALLUNL?'Volver al progreso normal':'Desbloquear todo (para probar)','')}</div>`:''}`,
  [()=>begin('dinamita'),()=>begin('suerte'),()=>begin('tuercas'),()=>{ALLUNL=!ALLUNL;store.set('all',ALLUNL);showIntro()},()=>showHQ(showIntro),()=>tutorial(showIntro)])}
 function begin(g){newGame(g);hide();toast('¡Vuelta 1! · '+ZNAME[S.zone],'#ffc531');if(!store.get('tut',false)&&!window.__fast)later(900,()=>tutorial(()=>{}))}
 
@@ -658,6 +666,7 @@ function start(){
 requestAnimationFrame(frame);
 window.__t={fieldSel,openForm,fieldSold,fieldVeh,armTot,armX,armMods,DIFA,assault,finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
 {const b=document.getElementById('sndb');b.innerHTML=SNDICON(SND.on);b.onclick=e=>{e.stopPropagation();SND.setOn(!SND.on);if(SND.on)SND.click()}}
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!DEBUG)addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}});
 </script>
 </body>
 </html>

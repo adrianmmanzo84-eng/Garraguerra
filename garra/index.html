@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>CLAWS OF WAR – prototipo de la garra</title>
 <meta name="claude:search" content="Prototipo jugable de una máquina de garra con física real para un juego casual de ejército de caricatura. Se mueve la garra con el dedo en una franja de control, se suelta para bajar y se intenta sacar cápsulas con soldaditos, cajas de monedas y granadas por la boca de salida. Incluye mejoras de la garra para probar y una pantalla de resultados por visita.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#1d2414,#12170c);--ink:#2b2416;--olive:#556b2f;--gold:#ffc531;--red:#e5484d}
 *{box-sizing:border-box;min-width:0}
@@ -45,7 +44,7 @@ body{margin:0;background:var(--bg);font:16px/1.4 "Baloo 2",system-ui,sans-serif;
   <button id="gear" aria-label="Ajustes de prueba">⚙</button>
   <div id="ov" role="dialog" aria-live="polite"></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script src="matter.min.js"></script>
 <script>
 {
 const {Engine,Bodies,Body,Composite,Constraint,Query,Events}=Matter;

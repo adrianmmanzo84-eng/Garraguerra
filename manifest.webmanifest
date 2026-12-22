@@ -1,0 +1,17 @@
+{
+  "name": "Claws of War",
+  "short_name": "Claws of War",
+  "description": "Humanos contra Metalos: tablero, garra y asalto.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1f2616",
+  "theme_color": "#1f2616",
+  "lang": "es",
+  "icons": [
+    {"src": "assets/icon_192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icon_512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icon_512_maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
