@@ -1,0 +1,15 @@
+{
+  "name": "claws-of-war",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "www": "node scripts/build-www.js",
+    "android": "node scripts/build-www.js && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "latest",
+    "@capacitor/cli": "latest",
+    "@capacitor/core": "latest",
+    "@capacitor-community/admob": "latest"
+  }
+}

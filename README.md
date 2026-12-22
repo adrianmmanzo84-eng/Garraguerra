@@ -24,6 +24,8 @@ Operación completa jugable: rival robot, Cuartel general con medallas, anuncios
 
 
 ## Publicar como app
-- **Instalable (PWA):** servido por https (por ejemplo GitHub Pages) el navegador del celular ofrece «Agregar a pantalla de inicio». Incluye `manifest.webmanifest`, íconos y `sw.js` (modo sin conexión: guarda lo ya cargado).
-- **Pruebas ocultas:** los botones de prueba (+200 medallas, desbloquear todo) solo aparecen con `?debug=1` en la URL (`?debug=0` los apaga). En modo debug no se registra el service worker.
-- **Anuncios reales:** un único punto de enchufe. Definir antes de jugar `window.ClawsAds={showRewarded(onReward,onFail){...}}`; si no existe, se simula. Requiere cuenta de red publicitaria (p. ej. AdMob) y empaquetar con Capacitor.
+- **Web instalable (PWA):** servido por https (GitHub Pages) el celular ofrece «Agregar a pantalla de inicio». `manifest.webmanifest`, íconos y `sw.js` (modo sin conexión).
+- **Pruebas ocultas:** los botones de prueba solo aparecen con `?debug=1` (`?debug=0` los apaga).
+- **App de Android (Capacitor + AdMob):** `android/` + `capacitor.config.json` (paquete provisorio `com.clawsofwar.game`, vertical). `npm install`, `npm run android` (copia el juego a `www/` y sincroniza). Requiere Node 24 para el CLI de Capacitor. El APK de prueba lo compila GitHub Actions (`.github/workflows/android.yml`) y queda en Releases «android-prueba».
+- **Anuncios:** `ads.js` conecta `window.ClawsAds.showRewarded(onReward,onFail)` con AdMob (consentimiento UMP incluido). Hoy usa anuncios de PRUEBA de Google. Para producción: en `ads.js` poner `test:false` y el ID de la unidad con recompensa; en `android/app/src/main/AndroidManifest.xml` reemplazar el ID de aplicación de prueba (`ca-app-pub-3940256099942544~3347511713`) por el real.
+- **Política de privacidad:** `privacidad.html` (completar el correo de contacto). URL en Pages: `/privacidad.html`.

@@ -1,0 +1,7 @@
+{
+  "appId": "com.clawsofwar.game",
+  "appName": "Claws of War",
+  "webDir": "www",
+  "backgroundColor": "#1f2616",
+  "android": { "allowMixedContent": false }
+}

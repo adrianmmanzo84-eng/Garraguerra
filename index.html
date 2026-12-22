@@ -73,6 +73,7 @@ iframe#fa{position:fixed;inset:auto;left:50%;top:50%;z-index:20}
   <iframe class="sub" id="fa" title="Asalto" src="asalto/index.html?embed=1"></iframe>
   <div id="ov" role="dialog" aria-live="polite"></div>
 </div>
+<script src="ads.js"></script>
 <script>
 const W=720,H=1280,TAU=Math.PI*2;
 const $=s=>document.querySelector(s),cv=$('#c'),ctx=cv.getContext('2d'),wrap=$('#wrap'),ov=$('#ov');
@@ -666,7 +667,7 @@ function start(){
 requestAnimationFrame(frame);
 window.__t={fieldSel,openForm,fieldSold,fieldVeh,armTot,armX,armMods,DIFA,assault,finish,begin,showHQ,addMed,HQ:()=>HQ,MED:()=>MED,AUTO,rivLand,rivUp,rivDown,rivMods,patrolMove,mines:()=>mineHit('Campo minado',()=>hide(),1),auto:(i)=>autoEvent('evento',i,()=>hide()),amb:()=>ambush(()=>hide()),unlocked,get OPS(){return OPS},setOps:n=>{OPS=n;store.set('ops',n)},get S(){return S},roll,choose,destInfo,power,clickFirst(){const b=ov.querySelector('button.main:not(:disabled),button.ok:not(:disabled),.col button:not(:disabled),.gens button');if(b){b.click();return true}return false},overlay:()=>ov.classList.contains('on')};
 {const b=document.getElementById('sndb');b.innerHTML=SNDICON(SND.on);b.onclick=e=>{e.stopPropagation();SND.setOn(!SND.on);if(SND.on)SND.click()}}
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!DEBUG)addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!DEBUG&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()))addEventListener('load',()=>{try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}});
 </script>
 </body>
 </html>
