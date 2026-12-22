@@ -22,6 +22,8 @@ iframe.sub.on{display:block}
 iframe#fa{position:fixed;inset:auto;left:50%;top:50%;z-index:20}
 #ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:.8em;background:rgba(12,16,8,.62);backdrop-filter:blur(3px)}
 #ov.on{display:flex}
+.fwrap{max-height:58vh;overflow:auto}.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.3em}.fh{font-size:.7em;opacity:.7}.fc{min-height:64px;border:2px dashed #8b7a45;border-radius:.5em;display:flex;align-items:center;justify-content:center;background:#0000000d}.fc.full{border-style:solid;background:#fff8}.frow{display:flex;gap:.3em}.frow .fc{flex:1}.fres{display:flex;flex-wrap:wrap;gap:.3em;min-height:56px;border:2px dashed #8b7a45;border-radius:.5em;padding:.3em;justify-content:center;align-items:center}
+.ft{display:flex;flex-direction:column;align-items:center;font-size:.62em;line-height:1.05;width:68px;padding:.15em;border-radius:.4em;touch-action:none;cursor:grab;user-select:none}.ft img{width:44px;height:44px;object-fit:contain}.ft em{font-style:normal;color:#c58a00;font-size:1.1em}.ft.sel{outline:3px solid #3d8bff;background:#3d8bff33}
 .card{background:#f6f0dc;color:var(--ink);border-radius:1em;padding:1em;width:100%;max-height:100%;overflow:auto;text-align:center;box-shadow:0 .35em 0 #8b7a45;border:3px solid #2b2416}
 .card h1{font:1.9em/1.05 "Black Ops One",system-ui;margin:.15em 0;color:#3f5220}
 .card h2{font-size:1em;margin:.7em 0 .3em;color:#7a6a3a}
@@ -98,17 +100,23 @@ const VEH={jeep:{n:'Jeep',p:4,d:'Rápido, con ametralladora'},tanque:{n:'Tanque'
 const TALLER=['jeep','tanque','heli'];
 const FORM_MAX=15,FORM_VEH=3,VEH_OWN=5;
 const allVeh=()=>[S.veh,...(S.vehs||[])].filter(Boolean).slice(0,VEH_OWN);
-// Formación: 15 plazas entre soldados y vehículos (máx. FORM_VEH vehículos). S.form=null → automática; si no, lista ordenada de claves 's<id>' / 'v<tipo>'.
+// Formación: 15 plazas compartidas entre soldados (grilla 3×5) y vehículos (máx. FORM_VEH). S.fg=null → automática; si no, S.fg[g] = clave 's<id>' o null con g=col*5+fila (col 0 retaguardia … 2 vanguardia) y S.fv = 3 plazas de vehículo.
+const ROWO=[2,1,3,0,4];
 function ensureIds(){for(const s of S.squad)if(!s.id)s.id=(S.uid=(S.uid||0)+1)}
+function autoLayout(ss){const fg=Array(15).fill(null);for(const it of ss){let ok=false;for(const c of[TY[it.o.ty].role,1,2,0]){for(const r of ROWO)if(!fg[c*5+r]){fg[c*5+r]=it.key;ok=true;break}if(ok)break}}return fg}
 function fieldSel(){ensureIds();const vs=allVeh(),all=new Map();
  S.squad.forEach(o=>all.set('s'+o.id,{k:'s',o,key:'s'+o.id}));vs.forEach(t=>all.set('v'+t,{k:'v',t,key:'v'+t}));
- const take=list=>{const items=[],rest=[];let nv=0;for(const it of list){if(items.length<FORM_MAX&&(it.k==='s'||nv<FORM_VEH)){items.push(it);if(it.k==='v')nv++}else rest.push(it)}return[items,rest]};
- if(!S.form){const v=[...all.values()].filter(i=>i.k==='v').slice(0,FORM_VEH),ss=[...all.values()].filter(i=>i.k==='s').map((it,ix)=>({it,ix})).sort((a,b)=>b.it.o.r-a.it.o.r||a.ix-b.ix).map(x=>x.it).slice(0,FORM_MAX-v.length);
-  ss.sort((a,b)=>TY[b.o.ty].role-TY[a.o.ty].role||b.o.r-a.o.r);const items=[...v,...ss];return{items,rest:[...all.values()].filter(i=>!items.includes(i)),manual:false}}
- const known=new Set(S.formKnown||[]);let order=S.form.filter(k=>all.has(k)).map(k=>all.get(k));
- const fresh=[...all.values()].filter(i=>!known.has(i.key)&&!order.includes(i)).sort((a,b)=>(a.k==='s'?-a.o.r:0)-(b.k==='s'?-b.o.r:0));order=[...order,...fresh];
- const [items,over]=take(order);S.form=items.map(i=>i.key);S.formKnown=[...all.keys()];
- return{items,rest:[...all.values()].filter(i=>!items.includes(i)).sort((a,b)=>(a.k==='v'?-1:0)-(b.k==='v'?-1:0)||(b.o?b.o.r:0)-(a.o?a.o.r:0)),manual:true}}
+ let fg,fv,manual=!!S.fg;
+ if(!manual){const v=[...all.values()].filter(i=>i.k==='v').slice(0,FORM_VEH),ss=[...all.values()].filter(i=>i.k==='s').map((it,ix)=>({it,ix})).sort((a,b)=>b.it.o.r-a.it.o.r||a.ix-b.ix).map(x=>x.it).slice(0,FORM_MAX-v.length);
+  ss.sort((a,b)=>TY[b.o.ty].role-TY[a.o.ty].role||b.o.r-a.o.r);fg=autoLayout(ss);fv=[...v.map(i=>i.key),null,null,null].slice(0,FORM_VEH)}
+ else{fg=S.fg.map(k=>k&&all.has(k)?k:null);fv=[...(S.fv||[]),null,null,null].slice(0,FORM_VEH).map(k=>k&&all.has(k)?k:null);
+  const used=()=>fg.filter(Boolean).length+fv.filter(Boolean).length,seen=new Set(S.formKnown||[]);
+  const fresh=[...all.values()].filter(i=>!seen.has(i.key)).sort((a,b)=>(a.k==='s'?-a.o.r:0)-(b.k==='s'?-b.o.r:0));
+  for(const it of fresh){if(used()>=FORM_MAX)break;if(it.k==='v'){const z=fv.indexOf(null);if(z>=0)fv[z]=it.key}else{let done=false;for(const c of[2,1,0]){for(const r of ROWO)if(!fg[c*5+r]){fg[c*5+r]=it.key;done=true;break}if(done)break}}}
+  for(let g=14;g>=0&&used()>FORM_MAX;g--)fg[g]=null;
+  S.fg=fg;S.fv=fv;S.formKnown=[...all.keys()]}
+ const inF=new Set([...fg,...fv].filter(Boolean)),items=[...fv.filter(Boolean).map(k=>all.get(k)),...fg.map((k,g)=>k?{...all.get(k),cell:g}:null).filter(Boolean)];
+ return{items,rest:[...all.values()].filter(i=>!inF.has(i.key)).sort((a,b)=>(a.k==='v'?-1:0)-(b.k==='v'?-1:0)||(b.o?b.o.r:0)-(a.o?a.o.r:0)),manual,fg,fv,all}}
 const fieldSold=()=>fieldSel().items.filter(i=>i.k==='s').map(i=>i.o),fieldVeh=()=>fieldSel().items.filter(i=>i.k==='v').map(i=>i.t);
 
 const AIRN={bomb:'Bomba',carpet:'Bombardeo en alfombra',missile:'Misiles guiados',napalm:'Napalm'};
@@ -365,7 +373,7 @@ function miniMines(done){
 function ambush(done){const lap=S.lap,P=power();
  card(`${tileImg('emboscada')}<h1>¡Emboscada!</h1><p>Metalos salen de las dunas: <b>pelea corta</b>. Podés usar ataque aéreo y la carga.</p>${rivNote(1)}<p class="note">Si ganás: +30 monedas, un prisionero se une y el rival pierde una mejora. Si perdés: algunos caídos.</p><div class="row">${btn(0,'¡A pelear!','main')}</div>`,[()=>{
   const buff=clamp(power(0,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,amb:lap,veh:S.veh,vehs:fieldVeh(),airs:airsNow(),hpm:S.hpm*(1+.06*hq('bot')),squad:fieldSquadMsg(),ord:!!S.form,lim:FORM_MAX-fieldVeh().length,buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e*armMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w*armMods(1).w,imul:[0,.8,.45,.28][lap]*armMods(1).i,canRevive:false},m=>{
+  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,amb:lap,veh:S.veh,vehs:fieldVeh(),airs:airsNow(),hpm:S.hpm*(1+.06*hq('bot')),squad:fieldSquadMsg(),ord:!!S.fg,lim:FORM_MAX-fieldVeh().length,buff,emul:[0,1.5,3,5.5][lap]*rivMods(1).e*armMods(1).e,wmul:[0,2,5,10][lap]*rivMods(1).w*armMods(1).w,imul:[0,.8,.45,.28][lap]*armMods(1).i,canRevive:false},m=>{
    S.hpm=1;const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.4).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    const casu=lost.length?`<p class="note">Bajas: ${lost.map(s=>TY[s.ty].n).join(', ')}.</p>`:'<p class="note">Sin bajas.</p>';
    if(m.win){S.coins+=30;rivDown(1);const c=capsule();addSoldier(c.ty);card(`${tileImg('emboscada')}<h1>¡Emboscada rechazada!</h1><p>+30 monedas y un prisionero se une:</p><div class="got">${bustSpan(c.ty,c.c)}</div>${casu}<div class="row">${btn(0,'Seguir','ok')}</div>`,[done])}
@@ -438,21 +446,36 @@ const SHOP=[
  {id:'v_arti',n:'Artillería',d:'Dispara de muy lejos',c:110,lap:3,veh:'arti'},
  {id:'v_pesado',n:'Tanque pesado',d:'El cañón más fuerte',c:130,lap:3,veh:'pesado'}];
 function shopOk(it){if(it.veh)return allVeh().length<VEH_OWN&&!allVeh().includes(it.veh);return it.ok?it.ok():true}
-function fieldSquadMsg(){const F=fieldSel();const src=o=>S.squad.indexOf(o);return(F.manual?F.items.filter(i=>i.k==='s'):F.items.filter(i=>i.k==='s')).map(i=>({ty:i.o.ty,r:i.o.r,i:src(i.o)}))}
-const ZON=['Vanguardia','Medio','Retaguardia'];
-function openForm(back){SND.click();const F=fieldSel(),acts=[],add=f=>acts.push(f)-1,n=F.items.length,nv=F.items.filter(i=>i.k==='v').length;
- const save=its=>{S.form=its.map(i=>i.key);S.formKnown=[...S.squad.map(s=>'s'+s.id),...allVeh().map(t=>'v'+t)]};
- const mb=(i,l,dis)=>`<button data-i="${i}" style="padding:.25em .6em;min-width:2.3em;margin:0 .1em"${dis?' disabled':''}>${l}</button>`;
- const ico=i=>i.k==='s'?`<img src="${bustSrc(i.o.ty)}" alt="" style="width:40px;height:40px;object-fit:contain">`:`<img src="assets/shop_v_${i.t==='jeepb'?'jeep':i.t}.png" alt="" style="width:40px;height:40px;object-fit:contain">`;
- const nm=i=>i.k==='s'?`${TY[i.o.ty].n} · rango ${i.o.r}${mkOf(i.o.ty)>1?` · Mk ${mkOf(i.o.ty)}`:''}`:`${VEH[i.t].n} (vehículo)`;
- let si=0;
- const rows=F.items.map((i,ix)=>{const z=i.k==='s'?ZON[Math.min(2,Math.floor(si++/5))]:'Apoyo móvil';
-  const up=add(()=>{if(ix>0){const a=[...F.items];[a[ix-1],a[ix]]=[a[ix],a[ix-1]];save(a)}openForm(back)}),dn=add(()=>{if(ix<F.items.length-1){const a=[...F.items];[a[ix+1],a[ix]]=[a[ix],a[ix+1]];save(a)}openForm(back)}),rm=add(()=>{save(F.items.filter(x=>x!==i));openForm(back)});
-  return`<div style="display:flex;align-items:center;gap:.4em;margin:.2em 0;background:#fff8;border-radius:.5em;padding:.2em .4em"><b style="width:1.7em">${ix+1}</b>${ico(i)}<span style="flex:1;text-align:left;font-size:.85em">${nm(i)}<small style="display:block;opacity:.7">${z}</small></span>${mb(up,'▲',ix===0)}${mb(dn,'▼',ix===n-1)}${mb(rm,'✕')}</div>`}).join('');
- const res=F.rest.map(i=>{const dis=n>=FORM_MAX||(i.k==='v'&&nv>=FORM_VEH);const ad=add(()=>{save([...F.items,i]);openForm(back)});
-  return`<div style="display:flex;align-items:center;gap:.4em;margin:.2em 0;background:#0001;border-radius:.5em;padding:.2em .4em">${ico(i)}<span style="flex:1;text-align:left;font-size:.85em">${nm(i)}</span>${mb(ad,'Añadir',dis)}</div>`}).join('');
- const auto=add(()=>{S.form=null;S.formKnown=null;openForm(back)}),close=add(()=>{hide();if(back)back()});
- card(`<h1>Formación</h1><p>Plazas <b>${n}/${FORM_MAX}</b> · Vehículos <b>${nv}/${FORM_VEH}</b> · Modo: <b>${F.manual?'manual':'automático'}</b></p><p class="note">Las primeras 5 unidades van en la vanguardia, las 5 siguientes en el medio y el resto en la retaguardia. Los vehículos cuentan como plazas.</p><div style="max-height:46vh;overflow:auto"><h2>En el combate</h2>${rows||'<p class="note">Vacío</p>'}${F.rest.length?`<h2>En reserva</h2>${res}`:''}</div><div class="row" style="margin-top:.5em">${btn(auto,'Automático','',F.manual?'Los de mayor rango, ordenados por rol':'Ya está en automático',!F.manual)}${btn(close,'Listo','main')}</div>`,acts)}
+function fieldSquadMsg(){const F=fieldSel();return F.items.filter(i=>i.k==='s').map(i=>({ty:i.o.ty,r:i.o.r,i:S.squad.indexOf(i.o),p:i.cell}))}
+let FSEL=null;
+function fmove(key,t){const F=fieldSel(),fg=F.fg.slice(),fv=F.fv.slice(),gi=fg.indexOf(key),vi=fv.indexOf(key),isV=key[0]==='v';
+ const total=()=>fg.filter(Boolean).length+fv.filter(Boolean).length,clear=()=>{if(gi>=0)fg[gi]=null;if(vi>=0)fv[vi]=null},bad=m=>{toast(m,'#ff8a7a');return false};
+ if(t.res)clear();
+ else if(t.g!=null){if(isV)return bad('Los vehículos van en sus plazas');const occ=fg[t.g];if(occ===key)return false;if(gi<0&&vi<0&&!occ&&total()>=FORM_MAX)return bad('Sin plazas libres');clear();fg[t.g]=key;if(occ&&gi>=0)fg[gi]=occ}
+ else if(t.v!=null){if(!isV)return bad('Acá solo van vehículos');const occ=fv[t.v];if(occ===key)return false;if(vi<0&&!occ&&total()>=FORM_MAX)return bad('Sin plazas libres');clear();fv[t.v]=key;if(occ&&vi>=0)fv[vi]=occ}
+ else return false;
+ S.fg=fg;S.fv=fv;S.formKnown=[...F.all.keys()];return true}
+function openForm(back){SND.click();const F=fieldSel(),n=F.items.length,nv=F.items.filter(i=>i.k==='v').length,ns=n-nv;
+ const img=i=>i.k==='s'?bustSrc(i.o.ty):`assets/shop_v_${i.t==='jeepb'?'jeep':i.t}.png`;
+ const nm=i=>i.k==='s'?`${TY[i.o.ty].n}`:VEH[i.t].n;
+ const tile=(i,from,extra='')=>`<div class="ft${FSEL===i.key?' sel':''}" data-k="${i.key}" data-from="${from}" ${extra}><img src="${img(i)}" alt="" draggable="false"><span>${nm(i)}</span>${i.k==='s'?`<em>${'★'.repeat(i.o.r)}</em>`:''}</div>`;
+ const cols=['Retaguardia','Medio','Vanguardia'];
+ let grid=`<div class="fgrid">${cols.map(c=>`<b class="fh">${c}</b>`).join('')}`;
+ for(const r of [0,1,2,3,4])for(let c=0;c<3;c++){const g=c*5+r,k=F.fg[g],it=k?F.all.get(k):null;grid+=`<div class="fc${it?' full':''}" data-g="${g}">${it?tile(it,'g'):''}</div>`}
+ grid+='</div>';
+ const vslots=`<div class="frow">${F.fv.map((k,z)=>{const it=k?F.all.get(k):null;return`<div class="fc vs${it?' full':''}" data-v="${z}">${it?tile(it,'v'):'<small>Vehículo</small>'}</div>`}).join('')}</div>`;
+ const res=F.rest.map(i=>tile(i,'r')).join('');
+ const auto=btn(0,'Automático','',F.manual?'Mayor rango, ordenados por rol':'Ya está en automático',!F.manual),close=btn(1,'Listo','main');
+ card(`<h1>Formación</h1><p>Plazas <b>${n}/${FORM_MAX}</b> · Soldados <b>${ns}</b> · Vehículos <b>${nv}/${FORM_VEH}</b> · <b>${F.manual?'manual':'automático'}</b></p><p class="note">Arrastrá cada unidad a una casilla (o tocala y tocá la casilla). Los vehículos ocupan plaza. A la derecha está el enemigo.</p><div class="fwrap">${grid}<h2>Vehículos</h2>${vslots}<h2 style="margin-top:.5em">En reserva (soltá acá para quitar)</h2><div class="fres" data-res="1">${res||'<small>Nadie en reserva</small>'}</div></div><div class="row" style="margin-top:.5em">${auto}${close}</div>`,
+  [()=>{S.fg=null;S.fv=null;S.formKnown=null;FSEL=null;openForm(back)},()=>{FSEL=null;hide();if(back)back()}]);
+ const target=el=>{const d=el&&el.closest&&el.closest('[data-g],[data-v],[data-res]');if(!d)return null;return d.dataset.g!=null?{g:+d.dataset.g}:d.dataset.v!=null?{v:+d.dataset.v}:{res:1}};
+ ov.querySelectorAll('.ft').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.preventDefault();const key=el.dataset.k,x0=ev.clientX,y0=ev.clientY;let ghost=null;
+  const mv=e=>{if(!ghost&&Math.hypot(e.clientX-x0,e.clientY-y0)>8){ghost=el.cloneNode(true);ghost.style.cssText='position:fixed;z-index:99;pointer-events:none;opacity:.85;width:72px;transform:translate(-50%,-50%)';document.body.appendChild(ghost);el.style.opacity='.35'}if(ghost){ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';const w=ov.querySelector('.fwrap');if(w){const rc=w.getBoundingClientRect();if(e.clientY>rc.bottom-36)w.scrollTop+=12;else if(e.clientY<rc.top+36)w.scrollTop-=12}}};
+  const up=e=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+   if(ghost){ghost.remove();const t=target(document.elementFromPoint(e.clientX,e.clientY));FSEL=null;if(t&&fmove(key,t))SND.click();openForm(back)}
+   else{if(FSEL&&FSEL!==key){const t=target(el);if(t&&fmove(FSEL,t)){FSEL=null;return openForm(back)}FSEL=key}else FSEL=FSEL===key?null:key;openForm(back)}};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}));
+ ov.querySelectorAll('[data-g],[data-v],[data-res]').forEach(el=>el.addEventListener('click',ev=>{if(ev.target.closest('.ft')||!FSEL)return;const t=target(el);if(t&&fmove(FSEL,t))SND.click();FSEL=null;openForm(back)}))}
 function openShop(){SND.click();const L=SHOP.filter(it=>it.lap<=S.lap&&!(it.id==='missile'&&S.lap>=3)),nx=SHOP.filter(it=>it.lap===S.lap+1);
  card(`<h1>Tienda</h1><p>Tenés <b>${S.coins}</b> monedas · Soldados ${S.squad.length} · Garaje ${allVeh().length}/${VEH_OWN} (al combate van máx. ${FORM_VEH})</p><div class="col">${L.map((it,i)=>btn(i,`<img src="assets/shop_${it.id}.png" alt="" style="width:54px;height:54px;vertical-align:middle;margin-right:10px;float:left">${it.n} · ${it.c} 🪙`,'shopi',it.d+(shopOk(it)?'':' · ya lo tenés / tope'),S.coins<it.c||!shopOk(it))).join('')}${btn(L.length,'Cerrar','ok')}</div>${nx.length?`<p class="note">En la vuelta ${S.lap+1}: ${nx.map(i=>i.n).join(', ')}.</p>`:''}`,
   [...L.map(it=>()=>{if(S.coins<it.c||!shopOk(it))return;S.coins-=it.c;if(it.veh)S.vehs.push(it.veh);else it.buy();SND.coin();toast(`Compraste: ${it.n}`,'#ffc531');openShop()}),()=>hide()])}
@@ -470,7 +493,7 @@ const RAWP=()=>fieldSold().reduce((a,s)=>a+TY[s.ty].p*RANKM[s.r],0)||1;
 function assault(cont){const lap=S.lap,F=FORT[lap],P=power(lap===3);(S.stats.ap=S.stats.ap||[]).push(P);
  if(has('recluta')){const c=capsule();addSoldier(c.ty);toast(`Reclutamiento: +1 ${TY[c.ty].n}`,'#9fd8ff')}
  const fight=()=>{const P2=power(lap===3),buff=clamp(power(lap===3,1)/RAWP(),1,1.25+.04*hq('ent'));
-  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,fort:lap-1,veh:S.veh,vehs:fieldVeh(),airs:airsNow(),bossm:lap===3?bossM():1,squad:fieldSquadMsg(),ord:!!S.form,lim:FORM_MAX-fieldVeh().length,buff,emul:[0,1.3,1.35,1.5][lap]*rivMods().e*armMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.1,1.25,1.4][lap]*rivMods().w*armMods().w,imul:[0,.95,.85,.8][lap]*armMods().i,garr:[0,3,4,5][lap]+rivMods().g+armMods().g,canRevive:S.adRevive},m=>{
+  subOpen('fa',{type:'asalto',arm:ARM,zone:S.zone,fort:lap-1,veh:S.veh,vehs:fieldVeh(),airs:airsNow(),bossm:lap===3?bossM():1,squad:fieldSquadMsg(),ord:!!S.fg,lim:FORM_MAX-fieldVeh().length,buff,emul:[0,1.3,1.35,1.5][lap]*rivMods().e*armMods().e,hpm:S.hpm*(1+.06*hq('bot')),wmul:[0,1.1,1.25,1.4][lap]*rivMods().w*armMods().w,imul:[0,.95,.85,.8][lap]*armMods().i,garr:[0,3,4,5][lap]+rivMods().g+armMods().g,canRevive:S.adRevive},m=>{
    S.hpm=1;if(m.revived&&S.adRevive)S.adRevive=false;
    const fall=(m.fallen||[]).filter(i=>S.squad[i]&&Math.random()<.5).sort((a,b)=>b-a);const lost=fall.map(i=>S.squad.splice(i,1)[0]);
    if(!m.win){S.st='over';return finish(false)}

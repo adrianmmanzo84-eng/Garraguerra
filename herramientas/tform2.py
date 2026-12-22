@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{const S=window.__t.S;S.squad=[];const ty=['medico','medico','medico','medico','medico','recluta','recluta','granadero','granadero','franco','franco','recluta','recluta','recluta','recluta','ametrallador','ametrallador','bazuca'];
       ty.forEach(t=>S.squad.push({ty:t,r:1}));S.vehs=[];S.veh=null;S.lap=1})()""")
     # formación manual: orden por defecto de la lista, primeros 5 = médicos
-    pg.evaluate("(()=>{const S=window.__t.S;const F=window.__t.fieldSel();S.form=S.squad.slice(0,15).map(s=>'s'+s.id);S.formKnown=S.squad.map(s=>'s'+s.id)})()")
+    pg.evaluate("(()=>{const S=window.__t.S;window.__t.fieldSel();const fg=Array(15).fill(null);S.squad.slice(0,6).forEach((s,i)=>fg[10+i%5]=null);S.squad.slice(0,5).forEach((s,i)=>fg[10+i]='s'+s.id);S.squad.slice(5,8).forEach((s,i)=>fg[i]='s'+s.id);S.fg=fg;S.fv=[null,null,null];S.formKnown=S.squad.map(s=>'s'+s.id)})()")
     print('sel',pg.evaluate("window.__t.fieldSel().items.length"),pg.evaluate("window.__t.fieldSel().rest.length"))
     pg.evaluate("window.__t.assault(()=>{})");pg.wait_for_timeout(600)
     print(pg.evaluate("[...document.querySelectorAll('#ov button')].map(b=>b.innerText.trim())"))
