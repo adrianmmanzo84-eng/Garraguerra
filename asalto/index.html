@@ -545,8 +545,10 @@ const MAPT={};
 let ARMD={},vehs=[],bossm=1,zone='desert',veh=null,hpm=1,buff=1,emul=1,embSquad=[],wmul=1,imul=1,garr=0,ambLap=0;
 if(EMB)addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='asalto')return;if(m.snd!==undefined)snd=!!m.snd;au();
  grid=[[null,null,null,null,null],[null,null,null,null,null],[null,null,null,null,null]];
- const list=m.squad.map((q,i)=>({ty:TY[q.ty]?q.ty:'recluta',rank:q.r,src:i})).sort((a,b)=>b.rank-a.rank).slice(0,15).sort((a,b)=>TY[b.ty].role-TY[a.ty].role||b.rank-a.rank);
- for(const u of list){const f=freeCell(TY[u.ty].role);if(f)grid[f[0]][f[1]]=u}
+ const lim=Math.max(0,Math.min(15,m.lim==null?15:m.lim)),raw=m.squad.map((q,i)=>({ty:TY[q.ty]?q.ty:'recluta',rank:q.r,src:q.i==null?i:q.i}));
+ if(m.ord){raw.slice(0,lim).forEach((u,k)=>{const c=2-Math.floor(k/5),r=[2,1,3,0,4][k%5];grid[c][r]=u})}
+ else{const list=raw.sort((a,b)=>b.rank-a.rank).slice(0,lim).sort((a,b)=>TY[b.ty].role-TY[a.ty].role||b.rank-a.rank);
+ for(const u of list){const f=freeCell(TY[u.ty].role);if(f)grid[f[0]][f[1]]=u}}
  setZone(m.zone||'desert');buff=m.buff||1;veh=VT[m.veh]?m.veh:null;ARMD=m.arm||{};vehs=(m.vehs||(veh?[veh]:[])).filter(v=>VT[v]).slice(0,3);airs=(m.airs&&m.airs.length?m.airs:['bomb']).filter(k=>AIR[k]);bossm=m.bossm||1;hpm=m.hpm||1;emul=m.emul||1;wmul=m.wmul||1;imul=m.imul||1;garr=m.garr||0;ambLap=m.amb||0;fortIdx=m.amb?2+m.amb:m.fort;revived=!m.canRevive;hideOv();battleInit()});
 loadAll(()=>{artReady=true;if(EMB)parent.postMessage({type:'asaltoReady'},'*');else showPrep();});requestAnimationFrame(frame);
 window.__a={ovon:()=>ov.classList.contains('on'),ovq:q=>{const b=ov.querySelector(q);if(b){const t=ov.innerText;b.click();return t}return null},mk:(k,x,y)=>mkEnemy(k,x,y),get B(){return B},get state(){return state},setSpeed:v=>speedX=v,strike:()=>{if(!B)return;const t=(B.boss&&B.boss.hp>0&&B.boss.wait<=0)?B.boss:(B.e.find(e=>e.hp>0&&e.kind==='robot')||B.walls.find(w=>w.hp>0)||B.flag);airStrike(t.x,t.y||760)},charge:()=>charge()};
