@@ -3,7 +3,7 @@
 (function(){
   var CFG={
     test:true,                                           // true = anuncios de prueba de Google
-    rewardedId:'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY', // ID real de la unidad «Con recompensa»
+    rewardedId:'ca-app-pub-1091044770003687/6882893415', // ID real de la unidad «Con recompensa»
     testRewardedId:'ca-app-pub-3940256099942544/5224354917'
   };
   var C=window.Capacitor;

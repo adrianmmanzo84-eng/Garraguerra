@@ -34,10 +34,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
-        <!-- ID de prueba de Google. Reemplazar por el ID real de AdMob (ca-app-pub-XXXX~YYYY) antes de publicar. -->
+        <!-- ID de la app en AdMob (Claws of War). Los anuncios siguen siendo de prueba mientras ads.js tenga test:true. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-1091044770003687~7118697139"/>
     </application>
 
     <!-- Permissions -->
