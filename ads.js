@@ -1,5 +1,5 @@
 // Anuncios con recompensa (AdMob) para la app de Android/iOS. En el navegador no hace nada:
-// el juego usa la simulación. Para publicar: poner test:false y los IDs reales de AdMob.
+// el juego usa la simulación. El flujo Release cambia test a false solo en el archivo para Play; no cambiarlo acá.
 (function(){
   var CFG={
     test:true,                                           // true = anuncios de prueba de Google

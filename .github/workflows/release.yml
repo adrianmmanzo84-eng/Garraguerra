@@ -5,7 +5,7 @@ on:
       version_code:
         description: "Número de versión (entero, sube en cada subida a Play)"
         required: true
-        default: "1"
+        default: "2"
       version_name:
         description: "Nombre de versión"
         required: true
@@ -26,6 +26,12 @@ jobs:
           test -n "${{ secrets.KEYSTORE_B64 }}" || { echo "Falta el secreto KEYSTORE_B64"; exit 1; }
           echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
       - run: npm install
+      - name: Activar anuncios reales (solo en este archivo; el APK de prueba sigue con los de prueba)
+        run: |
+          sed -i 's/^    test:true,/    test:false,/' ads.js
+          grep -q "^    test:false," ads.js
+          grep -q "rewardedId:'ca-app-pub-1091044770003687/6882893415'" ads.js
+          grep -q "ca-app-pub-1091044770003687~7118697139" android/app/src/main/AndroidManifest.xml
       - run: npm run android
       - name: Compilar AAB firmado
         working-directory: android
@@ -43,6 +49,7 @@ jobs:
           jarsigner -verify "$F" | grep "jar verified"
           keytool -printcert -jarfile "$F" | tee /tmp/cert.txt | grep "SHA256:"
           grep -q "28:F0:EF:F1:DC:60:A9:2A:E9:0F:D3:68:51:E5:C1:8B:66:A3:E6:0F:DA:43:DE:7E:44:2B:41:67:90:74:BA:CB" /tmp/cert.txt
+          unzip -p "$F" base/assets/public/ads.js | grep "^    test:false,"
           ls -l "$F"
       - uses: actions/upload-artifact@v4
         with:
