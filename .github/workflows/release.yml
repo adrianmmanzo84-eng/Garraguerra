@@ -37,6 +37,13 @@ jobs:
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: ./gradlew bundleRelease --no-daemon
+      - name: Comprobar la firma
+        run: |
+          F=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$F" | grep "jar verified"
+          keytool -printcert -jarfile "$F" | tee /tmp/cert.txt | grep "SHA256:"
+          grep -q "28:F0:EF:F1:DC:60:A9:2A:E9:0F:D3:68:51:E5:C1:8B:66:A3:E6:0F:DA:43:DE:7E:44:2B:41:67:90:74:BA:CB" /tmp/cert.txt
+          ls -l "$F"
       - uses: actions/upload-artifact@v4
         with:
           name: claws-of-war-aab
