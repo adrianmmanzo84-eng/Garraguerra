@@ -1,0 +1,44 @@
+name: Release (AAB firmado para Google Play)
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Número de versión (entero, sube en cada subida a Play)"
+        required: true
+        default: "1"
+      version_name:
+        description: "Nombre de versión"
+        required: true
+        default: "1.0"
+permissions:
+  contents: read
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Llave de subida (desde los secretos del repositorio)
+        run: |
+          test -n "${{ secrets.KEYSTORE_B64 }}" || { echo "Falta el secreto KEYSTORE_B64"; exit 1; }
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - run: npm install
+      - run: npm run android
+      - name: Compilar AAB firmado
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claws-of-war-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30

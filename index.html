@@ -245,11 +245,11 @@ function showHQ(back){const L=adsLeft();
  card(`<img class="banner" src="assets/hq_banner.jpg" alt=""><h1>Cuartel general</h1><p><img class="med" src="assets/ui_medal.png" alt=""> Medallas: <b>${MED}</b></p><p class="note">Las mejoras son permanentes y valen para todas tus operaciones. Las medallas se ganan al terminar cada operación.</p>
  <div class="hq">${HQU.map((u,i)=>{const lv=hq(u.k),mx=lv>=u.max,c=u.cost[lv];return btn(i,`<img class="ic" src="assets/ui_${HQIC[u.k]}.png" alt="">${u.n} ${'●'.repeat(lv)}${'○'.repeat(u.max-lv)}`,mx?'maxed':'',mx?`${u.d} · máximo`:`${u.d} · ${c} medallas`,mx||MED<c)}).join('')}</div>
  <div class="row">${btn(8,'<img src="assets/arm_weapon.png" alt="" style="width:34px;vertical-align:middle;margin-right:8px">Armería','main','Mejorá armadura, armas y habilidades de cada unidad')}</div>
-  <div class="row">${btn(5,`Ver un anuncio: +${ADMED} medallas`,'',L>0?`Simulado · te quedan ${L} hoy`:'Ya viste los de hoy',L<=0)}</div>
- <div class="row">${btn(6,'Volver','main')}${DEBUG?btn(7,'(prueba) +200 medallas',''):''}</div>`,
+  <div class="row">${btn(5,`Ver un anuncio: +${ADMED} medallas`,'',L>0?`${window.ClawsAds?'':'Simulado · '}Te quedan ${L} hoy`:'Ya viste los de hoy',L<=0)}</div>
+ <div class="row">${btn(6,'Volver','main')}${DEBUG?btn(7,'(prueba) +200 medallas',''):''}${window.ClawsAds&&window.ClawsAds.privacy?btn(9,'Privacidad y anuncios',''):''}</div>`,
  [...HQU.map((u,i)=>()=>{const lv=hq(u.k),c=u.cost[lv];if(lv>=u.max||MED<c)return;MED-=c;store.set('med',MED);HQ[u.k]=lv+1;store.set('hq',HQ);showHQ(back)}),
   ()=>{if(adsLeft()<=0)return;fakeAd(()=>{adUsedToday();addMed(ADMED);showHQ(back)})},
-  ()=>back(),()=>{addMed(200);showHQ(back)},()=>armory(back)])}
+  ()=>back(),()=>{addMed(200);showHQ(back)},()=>armory(back),()=>{try{window.ClawsAds.privacy()}catch(e){}}])}
 const starsH=(n,m=3)=>'<span>'+Array.from({length:m},(_,i)=>`<img class="stars" src="assets/ui_star${i<n?'':'_off'}.png" alt="${i<n?'★':'☆'}">`).join('')+'</span>';
 // ---------- Armería ----------
 const ARMV={jeep:'Jeep',jeepb:'Jeep blindado',tanque:'Tanque',heli:'Helicóptero',pesado:'Tanque pesado',arti:'Artillería',cohetes:'Camión lanzacohetes'};
