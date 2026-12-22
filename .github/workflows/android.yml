@@ -26,3 +26,9 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk claws-of-war.apk
           gh release view android-prueba >/dev/null 2>&1 || gh release create android-prueba --prerelease --title "APK de prueba" --notes "APK de prueba con anuncios de prueba de Google."
           gh release upload android-prueba claws-of-war.apk --clobber
+      - name: Guardar AAB de lanzamiento sin firmar
+        uses: actions/upload-artifact@v4
+        with:
+          name: aab-sin-firmar
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
