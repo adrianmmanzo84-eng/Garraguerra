@@ -300,6 +300,7 @@ function showIntro(){const sv=savedOp();card(`<img class="logo" src="assets/ui_l
  <p class="note">Operaciones jugadas: ${OPS}. Cada operación que terminás desbloquea soldados mejores.</p>
  <div class="row">${btn(4,'Cuartel general','',`${MED} medallas · mejoras permanentes`)}</div>
  <div class="row">${btn(5,'Cómo se juega','')}</div>
+ <p class="note"><a href="https://adrianmmanzo84-eng.github.io/Garraguerra/privacidad.html" target="_blank" rel="noopener" style="color:inherit;display:inline-block;padding:.5em">Política de privacidad</a></p>
  ${DEBUG?`<div class="row">${btn(3,ALLUNL?'Volver al progreso normal':'Desbloquear todo (para probar)','')}</div>`:''}`,
  [()=>askBegin('dinamita'),()=>askBegin('suerte'),()=>askBegin('tuercas'),()=>{ALLUNL=!ALLUNL;store.set('all',ALLUNL);showIntro()},()=>showHQ(showIntro),()=>tutorial(showIntro),resumeOp])}
 // ---------- Guardado de la operación en curso ----------
