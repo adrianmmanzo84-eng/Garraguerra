@@ -16,9 +16,9 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
       - run: npm run android
-      - name: Compilar APK de prueba
+      - name: Compilar APK de prueba y comprobar la versión de lanzamiento (sin firmar)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug bundleRelease --no-daemon
       - name: Publicar en Releases (android-prueba)
         env:
           GH_TOKEN: ${{ github.token }}

@@ -59,7 +59,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)
 let k=1;
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H),dpr=Math.min(window.devicePixelRatio||1,2);wrap.style.width=W*s+'px';wrap.style.height=H*s+'px';wrap.style.fontSize=Math.max(14,30*s)+'px';cv.width=Math.round(W*s*dpr);cv.height=Math.round(H*s*dpr);k=s*dpr}
 addEventListener('resize',fit);fit();
-const store={get(n,d){try{const v=localStorage.getItem('garra.'+n);return v==null?d:JSON.parse(v)}catch(e){return d}},set(n,v){try{localStorage.setItem('garra.'+n,JSON.stringify(v))}catch(e){}}};
+const store={get(n,d){try{const v=localStorage.getItem('garra.'+n);if(v==null)return d;const j=JSON.parse(v);return j==null||(d!=null&&typeof j!==typeof d)?d:j}catch(e){return d}},set(n,v){try{localStorage.setItem('garra.'+n,JSON.stringify(v))}catch(e){}}};
 const cfg=Object.assign({strong:false,wide:false,magnet:false,shake:true,extra:false,help:true,snd:true},store.get('cfg',{}));
 const saveCfg=()=>store.set('cfg',cfg);
 
@@ -360,25 +360,28 @@ function showIntro(){card(`<h1>CLAWS OF WAR</h1><p>Prototipo · Fase 0: solo la 
 function showResults(){const v=game.v,ad=!v.adUsed;
  if(EMB){card(`<h1>Fin de la garra</h1>${v.got.length?`<h2>Reclutaste</h2>${icons(v.got)}`:'<p>Esta vez no salió ningún soldado.</p>'}
  <p>${v.coins?`Monedas: <b>+${v.coins}</b> · `:''}Intentos con premio: <b>${v.prized} de ${v.tries}</b></p>
- ${ad?'<button class="big" data-act="ad">+1 intento<small>mirando un anuncio (simulado)</small></button>':''}
+ ${ad?'<button class="big" data-act="ad">+1 intento<small>mirando un anuncio</small></button>':''}
  <div class="row" style="margin-top:.6em"><button ${ad?'':'class="big"'} data-act="embdone">Volver al tablero</button></div>`);paintIcons();return}
  card(`<h1>Fin de la visita</h1>${v.got.length?`<h2>Reclutaste</h2>${icons(v.got)}`:'<p>Esta vez no salió ningún soldado.</p>'}
  <p>Monedas: <b>+${v.coins}</b> · Intentos con premio: <b>${v.prized} de ${v.tries}</b> · Resbalones: <b>${v.slips}</b></p>
- ${ad?'<button class="big" data-act="ad">+1 intento<small>mirando un anuncio (simulado)</small></button>':''}
+ ${ad?'<button class="big" data-act="ad">+1 intento<small>mirando un anuncio</small></button>':''}
  <div class="row" style="margin-top:.6em"><button ${ad?'':'class="big"'} data-act="next">Siguiente visita</button><button data-act="fresh">Vitrina nueva</button></div>
  <p class="note">Cada visita trae más cápsulas azules y doradas; desde la visita 3 aparecen anclas.</p>`);paintIcons()}
 function showCfg(){const b=(id,l,s)=>`<button class="${cfg[id]?'on':''}" data-act="t" data-v="${id}">${l}<small>${s}</small></button>`;
  card(`<h1>Ajustes de prueba</h1><p class="note">Mejoras de la garra para comparar sensaciones. Se aplican desde el próximo intento.</p>
  <div class="row">${b('strong','Agarre fuerte','Menos resbalones; doradas')}${b('wide','Garra ancha','Hasta 2 cápsulas')}${b('magnet','Imán','Atrae cajas de monedas')}${b('shake','Sacudida','1 por visita')}${b('extra','Intento extra','4 por visita')}${b('help','Ayuda invisible','Centra y perdona')}${b('snd','Sonido','')}</div>
  <button class="big" data-act="close">Listo</button>`)}
-function fakeAd(cb){let n=3;card(`<h2>Anuncio con recompensa (simulado)</h2><div class="adbox">Espacio de anuncio<b id="adn">${n}</b></div>`);const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);cb()}},1000)}
+const ADS=()=>{try{const a=window.ClawsAds||(parent!==window&&parent.ClawsAds);return a&&typeof a.showRewarded==='function'?a:null}catch(e){return null}};
+function adFail(){const c=ov.querySelector('.card');if(!c)return;let p=c.querySelector('.adfail');if(!p){p=document.createElement('p');p.className='adfail';p.style.cssText='color:#a8322e;font-weight:700';c.appendChild(p)}p.textContent='El anuncio no está disponible o no se completó.'}
+function fakeAd(cb){const real=ADS();if(real){try{return real.showRewarded(cb,adFail)}catch(e){return adFail()}}
+ let n=3;card(`<h2>Anuncio</h2><div class="adbox">Espacio de anuncio<b id="adn">${n}</b></div>`);const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);cb()}},1000)}
 function newVisit(fresh){game.visit++;game.att=cfg.extra?4:3;game.v=newVisitStats();hideOv();if(fresh){resetPile();beginAttempt()}else{refill();claw.st='settle';claw.t=0}}
 let paused=null;
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;au();const a=b.dataset.act;
  if(a==='start'){hideOv();beginAttempt()}
  else if(a==='t'){cfg[b.dataset.v]=!cfg[b.dataset.v];saveCfg();if(b.dataset.v==='wide'&&claw.st==='aim')makeClaw();showCfg()}
  else if(a==='close'){hideOv();if(claw.st==='aim'||claw.st==='intro'){makeClaw();if(claw.st==='intro')showIntro()}}
- else if(a==='ad'){game.v.adUsed=true;fakeAd(()=>{game.att=1;hideOv();beginAttempt()})}
+ else if(a==='ad'){fakeAd(()=>{game.v.adUsed=true;game.att=1;hideOv();beginAttempt()})}
  else if(a==='embdone'){parent.postMessage({type:'garraDone',got:game.v.got.slice(),coins:game.v.coins},'*')}
  else if(a==='next')newVisit(false);
  else if(a==='fresh')newVisit(true);
@@ -409,6 +412,7 @@ if(EMB){document.getElementById('gear').style.display='none';
  addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='garra')return;if(m.snd!==undefined)cfg.snd=!!m.snd;au();
   UNL=m.unl||null;game.visit=m.visit||1;game.att=m.tries||3;game.v=newVisitStats();game.coins=0;game.squad={};hideOv();resetPile();beginAttempt()});
  parent.postMessage({type:'garraReady'},'*')}else showIntro();
+document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
 requestAnimationFrame(frame);
 window.__g={collect,claw,game,objs:()=>objs,kin:()=>kin,cfg,AX:[AX0,AX1],drop:x=>{claw.tx=x;startDrop()},stop:()=>stopDrop(),ovon:()=>ov.classList.contains('on'),ovq:q=>{const b=ov.querySelector(q);if(b){const t=ov.innerText;b.click();return t}return null}};
 }

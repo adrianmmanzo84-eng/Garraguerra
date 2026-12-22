@@ -62,7 +62,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,t)
 let k=1;
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H),dpr=Math.min(window.devicePixelRatio||1,2);wrap.style.width=W*s+'px';wrap.style.height=H*s+'px';wrap.style.fontSize=Math.max(13,28*s)+'px';cv.width=Math.round(W*s*dpr);cv.height=Math.round(H*s*dpr);k=s*dpr}
 addEventListener('resize',fit);fit();
-const store={get(n,d){try{const v=localStorage.getItem('asalto.'+n);return v==null?d:JSON.parse(v)}catch(e){return d}},set(n,v){try{localStorage.setItem('asalto.'+n,JSON.stringify(v))}catch(e){}}};
+const store={get(n,d){try{const v=localStorage.getItem('asalto.'+n);if(v==null)return d;const j=JSON.parse(v);return j==null||(d!=null&&typeof j!==typeof d)?d:j}catch(e){return d}},set(n,v){try{localStorage.setItem('asalto.'+n,JSON.stringify(v))}catch(e){}}};
 
 // ---------- Tropas ----------
 const TY={
@@ -438,7 +438,7 @@ function draw(now){
  for(const f of B.fires){const a=Math.min(1,(f.life-f.t)*1.5),fn=f.t<.35?'fire0':(Math.floor(f.t*7)%2?'fire1':'fire2'),fw=330;ctx.globalAlpha=a;P(ctx,fn,f.x,f.y+18,fw,fw/asp(fn),0,.5,1);ctx.globalAlpha=1}
  const ents=[...B.u.map(u=>({o:u,k:'u'})),...B.e.filter(e=>e.kind!=='turret'&&e.hp>0).map(e=>({o:e,k:'e'}))].sort((a,b)=>a.o.y-b.o.y);
  for(const v of B.v||[])ents.push({o:v,k:'v'});ents.sort((a,b)=>a.o.y-b.o.y);
- for(const it of ents){const o=it.o;if(it.k==='v'){drawVeh(o,t);continue}const emA=o.em>0?Math.max(0,1-o.em/(o.kind==='boss'?2.5:1.4)):1;if(o.em>0&&emA<=0)continue;ctx.globalAlpha=emA;ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(o.x,o.y,o.kind==='boss'?125:26,o.kind==='boss'?20:7,0,0,TAU);ctx.fill();
+ for(const it of ents){const o=it.o;if(o.x<cam-260||o.x>cam+VW+260)continue;if(it.k==='v'){drawVeh(o,t);continue}const emA=o.em>0?Math.max(0,1-o.em/(o.kind==='boss'?2.5:1.4)):1;if(o.em>0&&emA<=0)continue;ctx.globalAlpha=emA;ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(o.x,o.y,o.kind==='boss'?125:26,o.kind==='boss'?20:7,0,0,TAU);ctx.fill();
   if(it.k==='u'){soldier(ctx,o,o.x,o.y,o.scale,t);if(!o.down&&o.hp<o.max)hpBar(o.x,o.y-104*o.scale,40,o.hp/o.max,'#5ee07a');if(!o.down&&o.shield>0){rr(o.x-20,o.y-111*o.scale,40*Math.min(1,o.shield/(o.max*.25)),4,2);ctx.fillStyle='#5fc6ea';ctx.fill()}}
   else{robot(o,o.x,o.y,t);if(o.hp<o.max&&o.kind!=='boss')hpBar(o.x,o.y-(o.kind==='heavy'?146:o.kind==='elite'?154:122),44,o.hp/o.max,'#e5484d')}ctx.globalAlpha=1}
  drawPillars();
@@ -461,14 +461,14 @@ function draw(now){
  txt(B.F.n,24,36,24,'#fff','left',STENCIL,400);
  const uh=B.u.reduce((s,u)=>s+u.hp,0)/B.u.reduce((s,u)=>s+u.max,0),st=[...B.walls,B.flag],fh=B.F.amb?clamp(1-(B.waves-aliveE().length/Math.max(1,Math.ceil(B.F.wave[1]*wmul)))/B.F.total,0,1):st.reduce((s,w)=>s+w.hp,0)/st.reduce((s,w)=>s+w.max,0);
  txt('Pelotón',470,36,18,'#c9d6a3','left',FONT,700);rr(548,29,210,14,7);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fill();rr(548,29,Math.max(6,210*uh),14,7);ctx.fillStyle='#5ee07a';ctx.fill();
- txt('Fuerte',800,36,18,'#c9d6a3','left',FONT,700);rr(866,29,210,14,7);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fill();rr(866,29,Math.max(6,210*fh),14,7);ctx.fillStyle='#e5484d';ctx.fill();
+ txt(B.F.amb?'Metalos':'Fuerte',800,36,18,'#c9d6a3','left',FONT,700);rr(866,29,210,14,7);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fill();rr(866,29,Math.max(6,210*fh),14,7);ctx.fillStyle='#e5484d';ctx.fill();
  txt(`${Math.floor(B.t)} s`,W-24,36,24,'#ffc531','right',FONT,800);
  if(bo&&bo.hp>0&&bo.wait<=0){rr(400,BAND.y0+12,480,18,9);ctx.fillStyle='rgba(0,0,0,.5)';ctx.fill();rr(400,BAND.y0+12,480*bo.hp/bo.max,18,9);ctx.fillStyle='#e5484d';ctx.fill();P(ctx,'boss2_skull',392,BAND.y0+50,44,44/asp('boss2_skull'),0,.5,1);txt('APLANADORA',W/2,BAND.y0+50,22,'#1b1a12','center',STENCIL,400)}
  if(state==='ready'){txt('¡AL ASALTO!',W/2,250,64,'#ffc531','center',STENCIL,400,'#1b1a12');txt('Tocá el campo para pedir ataques aéreos',W/2,305,24,'#1b1a12','center',FONT,700)}
  // Botones
  ctx.fillStyle='#1d2414';ctx.fillRect(0,BAND.y1,W,H-BAND.y1);
  const ready=B.cd<=0,ok=n=>IM[n]&&IM[n].naturalWidth;
- if(ok('ui_air_on')){ctx.drawImage(IM[ready?'ui_air_on':'ui_air_off'],40,630,80,80);if(!ready){ctx.strokeStyle='#ffc531';ctx.lineWidth=5;ctx.beginPath();ctx.arc(80,670,38,-Math.PI/2,-Math.PI/2+TAU*(1-B.cd/8));ctx.stroke();txt(`${Math.ceil(B.cd)}`,80,680,26,'#fff','center',STENCIL,400,'#1b1a12')}}else{ctx.beginPath();ctx.arc(80,670,40,0,TAU);ctx.fillStyle=ready?'#e5484d':'#3a2a2a';ctx.fill()}
+ if(ok('ui_air_on')){ctx.drawImage(IM[ready?'ui_air_on':'ui_air_off'],40,630,80,80);if(!ready){ctx.strokeStyle='#ffc531';ctx.lineWidth=5;ctx.beginPath();ctx.arc(80,670,38,-Math.PI/2,-Math.PI/2+TAU*(1-B.cd/AIR[B.air].cd));ctx.stroke();txt(`${Math.ceil(B.cd)}`,80,680,26,'#fff','center',STENCIL,400,'#1b1a12')}}else{ctx.beginPath();ctx.arc(80,670,40,0,TAU);ctx.fillStyle=ready?'#e5484d':'#3a2a2a';ctx.fill()}
  if(airs.length<2)txt(ready?'Tocá el campo para pedir un ataque aéreo':'Ataque aéreo recargando…',640,670,20,'#c9d6a3','center',FONT,700);
   else airs.forEach((k,i)=>{const x=460+i*165,sel=B.air===k,cd=B.acd[k]||0,A=AIR[k];rr(x,634,150,70,14);ctx.fillStyle=sel?'#3f5220':'#26301a';ctx.fill();ctx.strokeStyle=sel?A.c:'#55652f';ctx.lineWidth=sel?4:2;ctx.stroke();ctx.globalAlpha=cd>0?.45:1;P(ctx,'ic_air_'+k,x+32,669,54,54,0,.5,.5);ctx.globalAlpha=1;txt(A.n,x+98,660,19,cd>0?'#7a7a5a':'#fff','center',STENCIL,400);txt(cd>0?Math.ceil(cd)+' s':'listo',x+98,688,16,cd>0?'#c9a95a':'#9fe08a','center',FONT,800);if(cd>0){rr(x+8,697,134*(1-cd/A.cd),4,2);ctx.fillStyle=A.c;ctx.fill()}});
  const cu=B.chargeUsed;
@@ -504,12 +504,15 @@ function showWin(){[0,4,7,12,16].forEach((n,i)=>tone(523*Math.pow(2,n/12),.22,'s
  <h2>Elegí una recompensa (en el juego completo)</h2><div class="row"><button>Cápsula dorada<small>asegurada en la garra</small></button><button>Mejora de tropa<small>+20 % de daño</small></button><button>Fortificación<small>gratis en el tablero</small></button></div>
  <div class="row" style="margin-top:.5em">${fortIdx<2?'<button class="big" data-act="nextfort">Siguiente fuerte</button>':''}<button data-act="again">Repetir</button><button data-act="prep">Cambiar formación</button></div>`,true)}
 function showLose(){[7,5,3,0].forEach((n,i)=>tone(392*Math.pow(2,(n-7)/12),.3,'triangle',.07,0,i*.2));const r=results(false);
- if(EMB){return card(`<h1>${B.F.amb?'Emboscada':B.timeout?'Se acabó el tiempo':'Pelotón mareado'}</h1><p>${B.F.amb?'Los Metalos lograron huir.':'El fuerte resistió.'}</p><p class="note">Pista: ${hint()}</p>${revived?'':'<button class="big" data-act="revive">Revivir con media vida<small>mirando un anuncio (simulado)</small></button>'}<div class="row" style="margin-top:.5em"><button data-act="emblose">${B.F.amb?'Seguir':'Terminar la operación'}</button></div>`,true)}
+ if(EMB){return card(`<h1>${B.F.amb?'Emboscada':B.timeout?'Se acabó el tiempo':'Pelotón mareado'}</h1><p>${B.F.amb?'Los Metalos lograron huir.':'El fuerte resistió.'}</p><p class="note">Pista: ${hint()}</p>${revived?'':'<button class="big" data-act="revive">Revivir con media vida<small>mirando un anuncio</small></button>'}<div class="row" style="margin-top:.5em"><button data-act="emblose">${B.F.amb?'Seguir':'Terminar la operación'}</button></div>`,true)}
  card(`<h1>${B.timeout?'Se acabó el tiempo':'Pelotón mareado'}</h1><p>El fuerte resistió. Botín de consuelo: <b>+${r.coins} monedas</b>.</p><p class="note">Pista: ${hint()}</p>
- ${revived?'':'<button class="big" data-act="revive">Revivir con media vida<small>mirando un anuncio (simulado)</small></button>'}
+ ${revived?'':'<button class="big" data-act="revive">Revivir con media vida<small>mirando un anuncio</small></button>'}
  <div class="row" style="margin-top:.5em"><button data-act="again">Reintentar</button><button data-act="prep">Cambiar formación</button></div>`,true)}
 function hint(){const S=synergies();if(B.walls.some(w=>w.hp>0)&&S['Explosivos'].n<2)return'las murallas caen mucho más rápido con Granaderos y Bazuqueros.';if(B.turrets.some(t=>t.hp>0))return'los Francotiradores eliminan torretas y artilleros desde lejos.';if(S['Apoyo'].n===0)return'un Médico en la retaguardia mantiene viva a la vanguardia.';return'probá poner a los más resistentes en la vanguardia y usá el ataque aéreo sobre grupos de Metalos.'}
-function fakeAd(cb){let n=3;card(`<h2>Anuncio con recompensa (simulado)</h2><div class="adbox">Espacio de anuncio<b id="adn">${n}</b></div>`,true);const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);cb()}},1000)}
+const ADS=()=>{try{const a=window.ClawsAds||(parent!==window&&parent.ClawsAds);return a&&typeof a.showRewarded==='function'?a:null}catch(e){return null}};
+function adFail(){const c=ov.querySelector('.card');if(!c)return;let p=c.querySelector('.adfail');if(!p){p=document.createElement('p');p.className='adfail';p.style.cssText='color:#a8322e;font-weight:700';c.appendChild(p)}p.textContent='El anuncio no está disponible o no se completó.'}
+function fakeAd(cb){const real=ADS();if(real){try{return real.showRewarded(cb,adFail)}catch(e){return adFail()}}
+ let n=3;card(`<h2>Anuncio</h2><div class="adbox">Espacio de anuncio<b id="adn">${n}</b></div>`,true);const iv=setInterval(()=>{n--;const e=$('#adn');if(e)e.textContent=n;if(n<=0){clearInterval(iv);cb()}},1000)}
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;au();const a=b.dataset.act;
  if(a==='fort'){fortIdx=+b.dataset.v;showPrep()}
  else if(a==='add'){const r=addUnit(b.dataset.v);tone(r==='merge'?880:520,.12,'square',.05);showPrep(r==='merge'?`¡Ascenso! 3 ${TY[b.dataset.v].n} → rango superior`:r==='full'?'Pelotón completo (10)':'')}
@@ -523,7 +526,7 @@ ov.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)ret
  else if(a==='nextfort'){fortIdx++;hideOv();revived=false;battleInit()}
  else if(a==='embwin'||a==='emblose'){const r=results(a==='embwin');parent.postMessage({type:'asaltoDone',amb:!!B.F.amb,win:a==='embwin',stars:a==='embwin'?r.stars:0,alive:r.alive,total:B.u.length,t:Math.round(B.t),fallen:B.u.filter(u=>u.down).map(u=>u.src),revived},'*')}
  else if(a==='prep')showPrep();
- else if(a==='revive')fakeAd(()=>{revived=true;for(const u of B.u){u.down=false;u.hp=u.max*.5;u.downT=0}B.over=false;B.t=Math.min(B.t,70);hideOv();state='battle';B.cd=0});
+ else if(a==='revive')fakeAd(()=>{revived=true;for(const u of B.u){u.down=false;u.hp=u.max*.5;u.downT=0}B.over=false;B.timeout=false;B.t=Math.min(B.t,70);hideOv();state='battle';B.cd=0});
 });
 const toL=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};
 cv.addEventListener('pointerdown',e=>{au();e.preventDefault();if(ov.classList.contains('on')||!B)return;const p=toL(e);
@@ -549,7 +552,8 @@ if(EMB)addEventListener('message',e=>{const m=e.data;if(!m||m.type!=='asalto')re
  else{const list=raw.sort((a,b)=>b.rank-a.rank).slice(0,lim).sort((a,b)=>TY[b.ty].role-TY[a.ty].role||b.rank-a.rank);
  for(const u of list){const f=freeCell(TY[u.ty].role);if(f)grid[f[0]][f[1]]=u}}
  setZone(m.zone||'desert');buff=m.buff||1;veh=VT[m.veh]?m.veh:null;ARMD=m.arm||{};vehs=(m.vehs||(veh?[veh]:[])).filter(v=>VT[v]).slice(0,3);airs=(m.airs&&m.airs.length?m.airs:['bomb']).filter(k=>AIR[k]);bossm=m.bossm||1;hpm=m.hpm||1;emul=m.emul||1;wmul=m.wmul||1;imul=m.imul||1;garr=m.garr||0;ambLap=m.amb||0;fortIdx=m.amb?2+m.amb:m.fort;revived=!m.canRevive;hideOv();battleInit()});
-loadAll(()=>{artReady=true;if(EMB)parent.postMessage({type:'asaltoReady'},'*');else showPrep();});requestAnimationFrame(frame);
+loadAll(()=>{artReady=true;if(EMB)parent.postMessage({type:'asaltoReady'},'*');else showPrep();});document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
+requestAnimationFrame(frame);
 window.__a={ovon:()=>ov.classList.contains('on'),ovq:q=>{const b=ov.querySelector(q);if(b){const t=ov.innerText;b.click();return t}return null},mk:(k,x,y)=>mkEnemy(k,x,y),get B(){return B},get state(){return state},setSpeed:v=>speedX=v,strike:()=>{if(!B)return;const t=(B.boss&&B.boss.hp>0&&B.boss.wait<=0)?B.boss:(B.e.find(e=>e.hp>0&&e.kind==='robot')||B.walls.find(w=>w.hp>0)||B.flag);airStrike(t.x,t.y||760)},charge:()=>charge()};
 }
 </script>
